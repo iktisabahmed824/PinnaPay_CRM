@@ -2,9 +2,10 @@
 /* ==========================================
    PINNAPAY CRM - USER MANAGEMENT
    WITH MANAGER TEAM ASSIGNMENT
+   (data and permissions from the backend)
 ========================================== */
 
-const STORAGE_KEY = "pinnapay_users_v1";
+const api = window.PinnaPayAPI;
 
 const MODULES = [
     { key: "dashboard", name: "Dashboard", icon: "▦" },
@@ -24,73 +25,20 @@ const MODULES = [
 
 const ACTIONS = ["view", "create", "edit", "delete", "export"];
 
-const ROLE_DEFAULTS = {
-    Agent: {
-        dashboard: ["view"],
-        leads: ["view", "create", "edit"],
-        merchants: ["view", "create", "edit"],
-        devices: ["view"],
-        applications: ["view", "create", "edit"],
-        attendance: ["view"],
-        dialpad: ["view"],
-        targets: ["view"],
-        announcements: ["view"],
-        chat: ["view", "create"],
-        reports: [],
-        users: [],
-        settings: []
-    },
-
-    Manager: {
-        dashboard: ["view"],
-        leads: ["view", "create", "edit"],
-        merchants: ["view", "create", "edit"],
-        devices: ["view", "create", "edit"],
-        applications: ["view", "create", "edit"],
-        attendance: ["view", "edit", "export"],
-        dialpad: ["view", "export"],
-        targets: ["view", "create", "edit", "export"],
-        announcements: ["view", "create"],
-        chat: ["view", "create"],
-        reports: ["view", "export"],
-        users: [],
-        settings: []
-    },
-
-    Admin: {
-        dashboard: ["view", "create", "edit", "delete", "export"],
-        leads: ["view", "create", "edit", "delete", "export"],
-        merchants: ["view", "create", "edit", "delete", "export"],
-        devices: ["view", "create", "edit", "delete", "export"],
-        applications: ["view", "create", "edit", "delete", "export"],
-        attendance: ["view", "create", "edit", "delete", "export"],
-        dialpad: ["view", "create", "edit", "delete", "export"],
-        targets: ["view", "create", "edit", "delete", "export"],
-        announcements: ["view", "create", "edit", "delete", "export"],
-        chat: ["view", "create", "edit", "delete", "export"],
-        reports: ["view", "create", "edit", "delete", "export"],
-        users: ["view", "create", "edit", "delete", "export"],
-        settings: ["view", "create", "edit", "delete", "export"]
-    }
-};
+// Filled from GET /api/users/role-defaults
+let ROLE_DEFAULTS = {};
+let ADMIN_ONLY = {};
 
 /* ==========================================
    HELPERS
 ========================================== */
 
-function createPermissions(role) {
-    const defaults = ROLE_DEFAULTS[role] || ROLE_DEFAULTS.Agent;
+function emptyPermissions(value = false) {
     const permissions = {};
-
     MODULES.forEach(module => {
         permissions[module.key] = {};
-
-        ACTIONS.forEach(action => {
-            permissions[module.key][action] =
-                defaults[module.key]?.includes(action) || false;
-        });
+        ACTIONS.forEach(action => { permissions[module.key][action] = value; });
     });
-
     return permissions;
 }
 
@@ -99,11 +47,12 @@ function clonePermissions(permissions) {
 }
 
 function getRolePermissions(role) {
-    return createPermissions(role);
+    if (role === "Admin") return emptyPermissions(true);
+    return ROLE_DEFAULTS[role] ? clonePermissions(ROLE_DEFAULTS[role]) : emptyPermissions(false);
 }
 
-function getAllPermissions() {
-    return createPermissions("Admin");
+function isLocked(role, moduleKey, action) {
+    return role !== "Admin" && ADMIN_ONLY?.[moduleKey]?.[action] === true;
 }
 
 function initials(name) {
@@ -137,79 +86,36 @@ function escapeHTML(value) {
 }
 
 /* ==========================================
-   INITIAL USERS
+   DATA
 ========================================== */
 
-function seedUsers() {
-    const now = new Date().toISOString();
+let users = [];
 
-    return [
-        {
-            id: "demo-admin-1",
-            name: "Administrator",
-            email: "admin@pinnapay.com",
-            role: "Admin",
-            status: "Active",
-            createdAt: now,
-            permissions: getAllPermissions()
-        },
-
-        {
-            id: "demo-manager-1",
-            name: "Demo Manager",
-            email: "manager@pinnapay.com",
-            role: "Manager",
-            status: "Active",
-            createdAt: now,
-            assignedAgents: [],
-            permissions: getRolePermissions("Manager")
-        },
-
-        {
-            id: "demo-agent-1",
-            name: "Demo Agent",
-            email: "agent@pinnapay.com",
-            role: "Agent",
-            status: "Active",
-            createdAt: now,
-            permissions: getRolePermissions("Agent")
-        }
-    ];
-}
-
-function loadUsers() {
+async function loadUsers() {
     try {
-        const stored = localStorage.getItem(STORAGE_KEY);
-
-        if (!stored) {
-            const newUsers = seedUsers();
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(newUsers));
-            return newUsers;
-        }
-
-        const parsed = JSON.parse(stored);
-
-        if (!Array.isArray(parsed)) {
-            throw new Error("Invalid users data");
-        }
-
-        return parsed.map(user => ({
+        const res = await api.get("/users");
+        users = res.data.map(user => ({
             ...user,
-            assignedAgents: Array.isArray(user.assignedAgents)
-                ? user.assignedAgents
-                : []
+            assignedAgents: Array.isArray(user.assignedAgents) ? user.assignedAgents : []
         }));
-
     } catch (error) {
-        console.error("Users loading error:", error);
-        return seedUsers();
+        showToast(api.errorMessage(error));
     }
 }
 
-let users = loadUsers();
+async function loadRoleDefaults() {
+    try {
+        const res = await api.get("/users/role-defaults");
+        ROLE_DEFAULTS = res.data;
+        ADMIN_ONLY = res.adminOnly;
+    } catch (error) {
+        showToast(api.errorMessage(error));
+    }
+}
 
-function saveUsers() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(users));
+async function reloadUsers() {
+    await loadUsers();
+    renderUsers();
 }
 
 /* ==========================================
@@ -428,9 +334,7 @@ function renderUsers() {
     usersTableBody.innerHTML = "";
 
     filteredUsers.forEach(user => {
-        const permissionCount = MODULES.filter(module =>
-            user.permissions?.[module.key]?.view
-        ).length;
+        const permissionCount = user.modulesCount ?? 0;
 
         const row = document.createElement("tr");
 
@@ -507,6 +411,7 @@ function renderUsers() {
 ========================================== */
 
 function renderPermissions(permissions) {
+    const role = document.getElementById("userRole").value;
     permissionsGrid.innerHTML = "";
 
     MODULES.forEach(module => {
@@ -517,8 +422,8 @@ function renderPermissions(permissions) {
         let checkboxes = "";
 
         ACTIONS.forEach(action => {
-            const checked =
-                permissions[module.key]?.[action] === true;
+            const locked = isLocked(role, module.key, action);
+            const checked = role === "Admin" || (!locked && permissions[module.key]?.[action] === true);
 
             checkboxes += `
                 <div class="permission-cell">
@@ -527,6 +432,8 @@ function renderPermissions(permissions) {
                         data-module="${module.key}"
                         data-action="${action}"
                         ${checked ? "checked" : ""}
+                        ${locked || role === "Admin" ? "disabled" : ""}
+                        ${locked ? 'title="Admin only — cannot be given to managers or agents"' : ""}
                     >
                 </div>
             `;
@@ -564,7 +471,7 @@ function readPermissionsFromGrid() {
             );
 
             permissions[module.key][action] =
-                checkbox ? checkbox.checked : false;
+                checkbox ? checkbox.checked && !checkbox.disabled : false;
         });
     });
 
@@ -575,7 +482,7 @@ function readPermissionsFromGrid() {
    MODAL
 ========================================== */
 
-function openModal(user = null) {
+async function openModal(user = null) {
     userForm.reset();
 
     document.getElementById("userId").value = "";
@@ -589,12 +496,14 @@ function openModal(user = null) {
         document.getElementById("userRole").value = user.role;
         document.getElementById("userStatus").value = user.status;
 
-        renderPermissions(
-            clonePermissions(
-                user.permissions || getRolePermissions(user.role)
-            )
-        );
+        let permissions = getRolePermissions(user.role);
+        try {
+            permissions = (await api.get(`/users/${encodeURIComponent(user.id)}/permissions`)).data.permissions;
+        } catch (error) {
+            showToast(api.errorMessage(error));
+        }
 
+        renderPermissions(clonePermissions(permissions));
         renderAgentAssignment(user.assignedAgents || []);
 
     } else {
@@ -617,6 +526,7 @@ function closeModal() {
 }
 
 function showToast(message) {
+    if (!toastElement) return;
     toastElement.textContent = message;
     toastElement.classList.add("show");
 
@@ -624,7 +534,7 @@ function showToast(message) {
 
     showToast.timer = setTimeout(() => {
         toastElement.classList.remove("show");
-    }, 2500);
+    }, 3500);
 }
 
 /* ==========================================
@@ -652,7 +562,7 @@ document.getElementById("resetPermissions").addEventListener("click", () => {
 
     renderPermissions(getRolePermissions(role));
 
-    showToast("Permissions reset to role defaults.");
+    showToast("Permissions reset to role defaults. Save to apply.");
 });
 
 /* ==========================================
@@ -667,7 +577,7 @@ document.getElementById("addUserBtn").addEventListener("click", () => {
    EDIT / DELETE
 ========================================== */
 
-usersTableBody.addEventListener("click", function(event) {
+usersTableBody.addEventListener("click", async function(event) {
     const button = event.target.closest("[data-action]");
 
     if (!button) return;
@@ -690,21 +600,13 @@ usersTableBody.addEventListener("click", function(event) {
 
         if (!confirmed) return;
 
-        users = users.filter(item => item.id !== id);
-
-        // Remove deleted Agent from all Manager assignments.
-        users.forEach(item => {
-            if (Array.isArray(item.assignedAgents)) {
-                item.assignedAgents = item.assignedAgents.filter(
-                    agentId => String(agentId) !== String(id)
-                );
-            }
-        });
-
-        saveUsers();
-        renderUsers();
-
-        showToast("User deleted successfully.");
+        try {
+            await api.del(`/users/${encodeURIComponent(id)}`);
+            await reloadUsers();
+            showToast("User deleted successfully.");
+        } catch (error) {
+            showToast(api.errorMessage(error));
+        }
     }
 });
 
@@ -712,8 +614,11 @@ usersTableBody.addEventListener("click", function(event) {
    SAVE USER
 ========================================== */
 
-userForm.addEventListener("submit", function(event) {
+let saving = false;
+
+userForm.addEventListener("submit", async function(event) {
     event.preventDefault();
+    if (saving) return;
 
     const id = document.getElementById("userId").value;
     const name = document.getElementById("userName").value.trim();
@@ -736,8 +641,6 @@ userForm.addEventListener("submit", function(event) {
         return;
     }
 
-    const permissions = readPermissionsFromGrid();
-
     const assignedAgents = role === "Manager"
         ? getSelectedAgents()
         : [];
@@ -750,51 +653,32 @@ userForm.addEventListener("submit", function(event) {
         if (!confirmed) return;
     }
 
-    if (role === "Admin") {
-        const allPermissions = getAllPermissions();
+    const body = { name, email, role, status };
+    if (role !== "Admin") body.permissions = readPermissionsFromGrid();
+    if (role === "Manager") body.assignedAgents = assignedAgents;
 
-        MODULES.forEach(module => {
-            ACTIONS.forEach(action => {
-                permissions[module.key][action] =
-                    allPermissions[module.key][action];
-            });
-        });
+    saving = true;
+    try {
+        if (id) {
+            await api.patch(`/users/${encodeURIComponent(id)}`, body);
+            showToast("User updated successfully.");
+            closeModal();
+        } else {
+            const res = await api.post("/users", body);
+            closeModal();
+            // The temporary password is shown once; the user must change it on first login.
+            window.prompt(
+                `User created. Share this temporary password with ${name} — they will be asked to change it on first login:`,
+                res.tempPassword
+            );
+            showToast("User created successfully.");
+        }
+        await reloadUsers();
+    } catch (error) {
+        showToast(api.errorMessage(error));
+    } finally {
+        saving = false;
     }
-
-    if (id) {
-        const existingUser = users.find(user => user.id === id);
-
-        if (!existingUser) return;
-
-        existingUser.name = name;
-        existingUser.email = email;
-        existingUser.role = role;
-        existingUser.status = status;
-        existingUser.permissions = permissions;
-        existingUser.assignedAgents = assignedAgents;
-
-        showToast("User updated successfully.");
-
-    } else {
-        const newUser = {
-            id: "user-" + Date.now(),
-            name,
-            email,
-            role,
-            status,
-            createdAt: new Date().toISOString(),
-            permissions,
-            assignedAgents
-        };
-
-        users.push(newUser);
-
-        showToast("User created successfully.");
-    }
-
-    saveUsers();
-    renderUsers();
-    closeModal();
 });
 
 /* ==========================================
@@ -833,7 +717,15 @@ if (globalSearch) {
 }
 
 /* ==========================================
+   LOGOUT
+========================================== */
+
+const usersLogout = document.getElementById("logoutButton");
+if (usersLogout) usersLogout.addEventListener("click", () => api.logout());
+
+/* ==========================================
    INITIAL LOAD
 ========================================== */
 
 renderUsers();
+Promise.all([loadRoleDefaults(), loadUsers()]).then(renderUsers);

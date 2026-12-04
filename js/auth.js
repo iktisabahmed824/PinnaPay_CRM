@@ -1,121 +1,58 @@
-// PINNAPAY CRM - ROLE-AWARE FRONTEND DEMO LOGIN
-// Keeps the existing Admin dashboard route unchanged.
-// Manager accounts are matched against pinnapay_users_v1.
+// PINNAPAY CRM - LOGIN
+// Signs in against the backend (js/api.js). The demo buttons sign in with
+// the demo accounts created by `SEED_DEMO=true` in backend/.env.
 
 document.addEventListener("DOMContentLoaded", function () {
+    const api = window.PinnaPayAPI;
     const form = document.getElementById("loginForm");
     const errorBox = document.getElementById("formError");
     const usernameInput = document.getElementById("username");
     const passwordInput = document.getElementById("password");
     const toggleButton = document.getElementById("togglePassword");
-    const USERS_KEY = "pinnapay_users_v1";
-    const SESSION_KEY = "pinnapay_demo_session";
+    const submitButton = form ? form.querySelector("button[type='submit']") : null;
+
+    const DEMO_ACCOUNTS = {
+        admin: { email: "admin@pinnapay.com", password: "Admin@12345" },
+        manager: { email: "manager@pinnapay.com", password: "Manager@12345" },
+        agent: { email: "ali@pinnapay.com", password: "Agent@12345" }
+    };
 
     function showError(message) {
         if (errorBox) errorBox.textContent = message;
     }
 
-    function makeDemoUsers() {
-        const now = new Date().toISOString();
-        return [
-            {
-                id: "demo-admin-1",
-                name: "Administrator",
-                email: "admin@pinnapay.com",
-                role: "Admin",
-                status: "Active",
-                createdAt: now
-            },
-            {
-                id: "demo-manager-1",
-                name: "Demo Manager",
-                email: "manager@pinnapay.com",
-                role: "Manager",
-                status: "Active",
-                createdAt: now
-            },
-            {
-                id: "demo-agent-1",
-                name: "Demo Agent",
-                email: "agent@pinnapay.com",
-                role: "Agent",
-                status: "Active",
-                createdAt: now
-            }
-        ];
+    function setBusy(busy) {
+        if (submitButton) submitButton.disabled = busy;
+        document.querySelectorAll(".demo-role").forEach(b => { b.disabled = busy; });
     }
 
-    function getUsers() {
+    async function signIn(email, password) {
+        showError("");
+        setBusy(true);
         try {
-            const saved = localStorage.getItem(USERS_KEY);
-            if (saved) {
-                const parsed = JSON.parse(saved);
-                if (Array.isArray(parsed)) return parsed;
+            const session = await api.login(email, password);
+
+            if (session.mustChangePassword) {
+                location.href = "change-password.html";
+                return;
             }
 
-            const seeded = makeDemoUsers();
-            localStorage.setItem(USERS_KEY, JSON.stringify(seeded));
-            return seeded;
+            const destination = api.homeFor(session.role);
+            if (!destination) {
+                // Agent dashboard pages have not been built in the frontend yet.
+                await api.logout();
+                showError("Agent Dashboard is not available yet. Please use an Admin or Manager account.");
+                return;
+            }
+            location.href = destination;
         } catch (error) {
-            console.error("Unable to read CRM users:", error);
-            return [];
+            showError(api.errorMessage(error));
+        } finally {
+            setBusy(false);
         }
     }
 
-    function destinationFor(role) {
-        const normalized = String(role || "").toLowerCase();
-        if (normalized === "admin") return "admin/dashboard.html";
-        if (normalized === "manager") return "manager/dashboard.html";
-        return "";
-    }
-
-    function startSession(user) {
-        const destination = destinationFor(user.role);
-
-        if (!destination) {
-            showError("Agent Dashboard is not available yet. Please use an Admin or Manager account.");
-            return;
-        }
-
-        const session = {
-            role: String(user.role).toLowerCase(),
-            roleName: user.role,
-            userId: user.id || "",
-            id: user.id || "",
-            username: user.email || user.name || "",
-            email: user.email || "",
-            name: user.name || user.role,
-            permissions: user.permissions || null,
-            demo: true
-        };
-
-        try {
-            localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-            window.location.href = destination;
-        } catch (error) {
-            showError("Browser storage error. Please use Live Server.");
-        }
-    }
-
-    function findUser(identifier, requiredRole) {
-        const value = String(identifier || "").trim().toLowerCase();
-        const users = getUsers();
-
-        return users.find(user => {
-            const matchesIdentity =
-                String(user.email || "").trim().toLowerCase() === value ||
-                String(user.name || "").trim().toLowerCase() === value ||
-                String(user.username || "").trim().toLowerCase() === value;
-
-            const matchesRole = !requiredRole ||
-                String(user.role || "").toLowerCase() === requiredRole.toLowerCase();
-
-            const active = String(user.status || "Active").toLowerCase() === "active";
-            return matchesIdentity && matchesRole && active;
-        });
-    }
-
-    // Standard sign-in: identify the account using its saved email/name.
+    // Standard sign-in with email + password
     if (form) {
         form.addEventListener("submit", function (event) {
             event.preventDefault();
@@ -123,60 +60,32 @@ document.addEventListener("DOMContentLoaded", function () {
             const username = usernameInput ? usernameInput.value.trim() : "";
             const password = passwordInput ? passwordInput.value : "";
 
-            showError("");
-
             if (!username || !password) {
                 showError("Please enter username and password.");
                 return;
             }
-
-            const user = findUser(username);
-
-            if (!user) {
-                showError("No active account found. Enter the email address or full name saved in User Management.");
+            if (!username.includes("@")) {
+                showError("Please sign in with the email address saved in User Management.");
                 return;
             }
-
-            startSession(user);
+            signIn(username, password);
         });
     }
 
-    // Demo role buttons.
+    // Demo role buttons
     document.querySelectorAll(".demo-role").forEach(function (button) {
         button.addEventListener("click", function () {
-            const requestedRole = String(button.dataset.role || "").toLowerCase();
-            showError("");
-
-            if (requestedRole === "agent") {
+            const role = String(button.dataset.role || "").toLowerCase();
+            if (role === "agent") {
                 showError("Agent Dashboard is not available yet.");
                 return;
             }
-
-            const roleName = requestedRole === "admin" ? "Admin" : "Manager";
-            const users = getUsers();
-
-            let user = users.find(item =>
-                String(item.role || "").toLowerCase() === requestedRole &&
-                String(item.status || "Active").toLowerCase() === "active"
-            );
-
-            // Keep the demo buttons usable even if the demo user was removed.
-            if (!user) {
-                user = makeDemoUsers().find(item =>
-                    String(item.role).toLowerCase() === requestedRole
-                );
-                if (user) {
-                    users.push(user);
-                    localStorage.setItem(USERS_KEY, JSON.stringify(users));
-                }
-            }
-
-            if (user) startSession(user);
-            else showError(roleName + " demo account is unavailable.");
+            const account = DEMO_ACCOUNTS[role];
+            if (account) signIn(account.email, account.password);
         });
     });
 
-    // Show / hide password.
+    // Show / hide password
     if (toggleButton && passwordInput) {
         toggleButton.addEventListener("click", function () {
             if (passwordInput.type === "password") {
@@ -189,12 +98,11 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    // Forgot password remains a backend-dependent feature.
     const forgotLink = document.getElementById("forgotLink");
     if (forgotLink) {
         forgotLink.addEventListener("click", function (event) {
             event.preventDefault();
-            showError("Password reset will be available after backend integration.");
+            showError("Forgot your password? Ask an admin to reset it from User Management.");
         });
     }
 });

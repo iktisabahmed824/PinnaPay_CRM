@@ -1,99 +1,25 @@
 
-/* PinnaPay Leads - main controller and shared state */
+/* PinnaPay Leads - main controller and shared state (data from the backend) */
 
 document.addEventListener("DOMContentLoaded", () => {
 
-  const STORAGE_KEY = "pinnapay_leads_v1";
-
-  const sampleLeads = [
-    {
-      id: "L-1001",
-      business: "Sunrise Cafe",
-      contact: "Michael Brown",
-      phone: "+1 415 555 0134",
-      email: "michael@sunrisecafe.com",
-      category: "Cafe",
-      city: "San Jose",
-      state: "CA",
-      country: "USA",
-      website: "",
-      source: "Cold Calling",
-      agent: "Ali Shah",
-      status: "Interested",
-      priority: "High",
-      created: "2026-11-20",
-      notes: "Interested in reviewing Clover Flex pricing."
-    },
-    {
-      id: "L-1002",
-      business: "Market Basket Mini Mart",
-      contact: "Sarah Wilson",
-      phone: "+1 415 555 0188",
-      email: "sarah@marketbasket.com",
-      category: "Mini Mart",
-      city: "San Francisco",
-      state: "CA",
-      country: "USA",
-      website: "",
-      source: "Referral",
-      agent: "Muzammil",
-      status: "Follow-up",
-      priority: "Medium",
-      created: "2026-11-19",
-      notes: "Call back Thursday afternoon."
-    },
-    {
-      id: "L-1003",
-      business: "Oak & Stone Restaurant",
-      contact: "David Miller",
-      phone: "+1 408 555 0112",
-      email: "david@oakstone.com",
-      category: "Restaurant",
-      city: "Fremont",
-      state: "CA",
-      country: "USA",
-      website: "",
-      source: "Online Form",
-      agent: "Saad Ahmed",
-      status: "Contacted",
-      priority: "High",
-      created: "2026-11-18",
-      notes: "Currently using another POS provider."
-    },
-    {
-      id: "L-1004",
-      business: "Corner Stop",
-      contact: "Jessica Lee",
-      phone: "+1 916 555 0199",
-      email: "jessica@cornerstop.com",
-      category: "Convenience Store",
-      city: "Sacramento",
-      state: "CA",
-      country: "USA",
-      website: "",
-      source: "Trade Show",
-      agent: "",
-      status: "New",
-      priority: "Low",
-      created: "2026-11-17",
-      notes: ""
-    }
-  ];
-
+  const api = window.PinnaPayAPI;
   const $ = id => document.getElementById(id);
 
-  function loadLeads() {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      return saved ? JSON.parse(saved) : sampleLeads;
-    } catch {
-      return sampleLeads;
-    }
+  // Backend lead -> the shape the leads pages already use
+  function toLead(row) {
+    return {
+      ...row,
+      created: row.created ? String(row.created).slice(0, 10) : "",
+      updated: row.updated || "",
+      agent: row.agent || ""
+    };
   }
 
   const state = {
 
     $,
+    api,
 
     statuses: [
       "New",
@@ -108,14 +34,36 @@ document.addEventListener("DOMContentLoaded", () => {
       "Not Interested"
     ],
 
-    leads: loadLeads(),
+    leads: [],
+    agents: [],
 
-    save() {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify(this.leads)
-      );
+    toLead,
+
+    // Loads every lead the signed-in user may see.
+    async load() {
+      const all = [];
+      let page = 1;
+      for (;;) {
+        const res = await api.get("/leads", { page, pageSize: 200 });
+        all.push(...res.data.map(toLead));
+        if (all.length >= res.total || res.data.length === 0) break;
+        page += 1;
+      }
+      this.leads = all;
+      return all;
     },
+
+    async reload() {
+      try {
+        await this.load();
+      } catch (error) {
+        this.notify(api.errorMessage(error));
+      }
+      this.render();
+    },
+
+    // Kept for older callers: the backend saves immediately.
+    save() {},
 
     notify(message) {
       const toast = $("toast");
@@ -133,7 +81,7 @@ document.addEventListener("DOMContentLoaded", () => {
     },
 
     escapeHTML(value = "") {
-      return String(value).replace(/[&<>"']/g, ch => ({
+      return String(value ?? "").replace(/[&<>"']/g, ch => ({
         "&": "&amp;",
         "<": "&lt;",
         ">": "&gt;",
@@ -143,21 +91,16 @@ document.addEventListener("DOMContentLoaded", () => {
     },
 
     slug(value = "") {
-      return value.toLowerCase()
+      return String(value || "").toLowerCase()
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-|-$/g, "");
     },
 
-    log(lead, text) {
-      lead.activity = lead.activity || [];
-      lead.activity.unshift({
-        text,
-        at: new Date().toISOString()
-      });
-    },
+    // The backend writes the activity log itself.
+    log() {},
 
     render() {
-      if (window.PinnaPayLeadsTable?.render) {
+      if (window.PinnaPayLeadsTable?.render && $("leadsTableBody")) {
         window.PinnaPayLeadsTable.render(this);
       }
     }
@@ -165,6 +108,32 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   window.PinnaPayLeads = state;
+
+  /* Agent dropdowns: real managers/agents, value = user id */
+
+  async function fillAgentSelects() {
+    try {
+      const users = await api.lookupUsers();
+      state.agents = users.filter(u => u.role === "Agent" || u.role === "Manager");
+    } catch {
+      state.agents = [];
+    }
+    const options = state.agents
+      .map(u => `<option value="${state.escapeHTML(u.id)}">${state.escapeHTML(u.name)}</option>`)
+      .join("");
+
+    const assigned = $("assignedAgent");
+    if (assigned) {
+      const first = assigned.querySelector("option");
+      const label = first && first.value === "" ? first.textContent : "Unassigned";
+      assigned.innerHTML = `<option value="">${state.escapeHTML(label)}</option>${options}`;
+    }
+
+    const filter = $("agentFilter");
+    if (filter) {
+      filter.innerHTML = `<option value="">All agents</option>${options}<option value="unassigned">Unassigned</option>`;
+    }
+  }
 
   /* Initialize existing modules */
 
@@ -198,61 +167,48 @@ document.addEventListener("DOMContentLoaded", () => {
 
   /* Logout */
 
-  $("logoutButton")?.addEventListener("click", () => {
+  $("logoutButton")?.addEventListener("click", () => api.logout());
 
-    localStorage.removeItem("pinnapay_demo_session");
+  /* Load data */
 
-    window.location.href = "../login.html";
-
-  });
-
-  /* Initial Table Render */
+  const agentsReady = fillAgentSelects();
 
   if ($("leadsTableBody")) {
     state.render();
+    Promise.all([state.load(), agentsReady])
+      .then(() => {
+        state.render();
+        openEditFromUrl();
+      })
+      .catch(error => state.notify(api.errorMessage(error)));
   }
 
   if ($("detailBusiness") && window.PinnaPayLeadDetails) {
-    window.PinnaPayLeadDetails.init(state);
+    agentsReady.then(() => window.PinnaPayLeadDetails.init(state));
   }
 
-  /* OPEN EDIT MODAL FROM LEAD DETAILS */
+  /* OPEN EDIT MODAL FROM LEAD DETAILS (leads.html?edit=<id>) */
 
-  const urlParams = new URLSearchParams(
-    window.location.search
-  );
+  function openEditFromUrl() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const editId = urlParams.get("edit");
+    if (!editId) return;
 
-  const editId = urlParams.get("edit");
-
-  if (editId && $("leadsTableBody")) {
-
-    const leadToEdit = state.leads.find(
-      lead => lead.id === editId
-    );
+    const leadToEdit = state.leads.find(lead => lead.id === editId);
 
     if (leadToEdit) {
-
       window.PinnaPayLeadsForm.openModal(leadToEdit);
-
     } else {
-
       state.notify("Lead not found. It may have been deleted.");
-
     }
 
-    /* Remove edit parameter after handling */
-
     urlParams.delete("edit");
-
     const remainingQuery = urlParams.toString();
-
     const cleanURL =
       window.location.pathname +
       (remainingQuery ? `?${remainingQuery}` : "") +
       window.location.hash;
-
     window.history.replaceState({}, "", cleanURL);
-
   }
 
 });

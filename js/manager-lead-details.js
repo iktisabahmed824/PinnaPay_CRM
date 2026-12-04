@@ -2,19 +2,11 @@
 (() => {
   "use strict";
 
-  const LEADS_KEY = "pinnapay_leads_v1";
-  const USERS_KEY = "pinnapay_users_v1";
-  const SESSION_KEY = "pinnapay_demo_session";
-
+  const api = window.PinnaPayAPI;
   const $ = id => document.getElementById(id);
 
-  function readJSON(key, fallback) {
-    try {
-      return JSON.parse(localStorage.getItem(key)) ?? fallback;
-    } catch {
-      return fallback;
-    }
-  }
+  // This page labels two statuses differently from the backend.
+  const TO_PAGE = { "Closed Won": "Converted", "Closed Lost": "Lost" };
 
   function esc(value) {
     return String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -43,45 +35,28 @@
     `;
   }
 
-  function init() {
-    const session = readJSON(SESSION_KEY, null);
-    const users = readJSON(USERS_KEY, []);
-    const leads = readJSON(LEADS_KEY, []);
+  async function init() {
+    const session = api.getSession();
 
-    if (!session || String(session.role || session.roleName).toLowerCase() !== "manager") {
+    if (!session) return; // api.js redirects to login
+    if (String(session.role || "").toLowerCase() !== "manager") {
       location.href = "../login.html";
       return;
     }
 
-    const managerId = session.userId || session.id;
-    const manager = users.find(user =>
-      String(user.id) === String(managerId)
-    ) || session;
-
-    const assignedIds = (manager.assignedAgents || []).map(String);
-
-    const assignedAgents = users.filter(user =>
-      assignedIds.includes(String(user.id)) &&
-      String(user.role || "").toLowerCase() === "agent"
-    );
-
-    const agentNames = assignedAgents.map(agent =>
-      String(agent.name || agent.username || "").trim().toLowerCase()
-    );
-
     const leadId = new URLSearchParams(location.search).get("id");
 
-    const lead = leads.find(item =>
-      String(item.id) === String(leadId)
-    );
-
-    const isTeamLead = lead && agentNames.includes(
-      String(lead.agent || "").trim().toLowerCase()
-    );
+    // The backend only returns leads of the manager and their team.
+    let lead = null;
+    try {
+      lead = (await api.get(`/leads/${encodeURIComponent(leadId || "")}`)).data;
+    } catch {
+      lead = null;
+    }
 
     const container = $("detailsContent");
 
-    if (!lead || !isTeamLead) {
+    if (!lead) {
       container.innerHTML = `
         <section class="details-card">
           <h2>Lead not found</h2>
@@ -94,7 +69,7 @@
 
     document.title = `${lead.business || "Lead Details"} | PinnaPay`;
 
-    const status = lead.status || "New";
+    const status = TO_PAGE[lead.status] || lead.status || "New";
     const priority = lead.priority || "Medium";
 
     container.innerHTML = `
@@ -103,7 +78,7 @@
           <div>
             <span class="details-eyebrow">LEAD PROFILE</span>
             <h2>${esc(lead.business || "Unnamed Business")}</h2>
-            <p>Lead ID: ${esc(lead.id)}</p>
+            <p>Lead ID: ${esc(lead.code || lead.id)}</p>
           </div>
           <div class="details-badges">
             <span class="status-pill">${esc(status)}</span>
@@ -149,11 +124,9 @@
       <section class="details-card">
         <h3>Notes</h3>
         <p class="details-notes">${esc(
-          typeof lead.notes === "string"
-            ? lead.notes
-            : Array.isArray(lead.notes)
-              ? lead.notes.map(note => note.text || "").join("\n")
-              : "No notes available."
+          Array.isArray(lead.notes) && lead.notes.length
+            ? lead.notes.map(note => note.text || "").join("\n")
+            : "No notes available."
         )}</p>
       </section>
 

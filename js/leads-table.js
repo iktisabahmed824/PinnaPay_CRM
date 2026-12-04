@@ -7,7 +7,7 @@ window.PinnaPayLeadsTable = (() => {
     const { $ } = state;
     const tableBody = $("leadsTableBody");
 
-    tableBody.addEventListener("click", event => {
+    tableBody.addEventListener("click", async event => {
 
       const editButton = event.target.closest("[data-edit]");
       const deleteButton = event.target.closest("[data-delete]");
@@ -28,28 +28,29 @@ window.PinnaPayLeadsTable = (() => {
         );
 
         if (lead && confirm(
-          `Delete ${lead.business}? This cannot be undone in this demo.`
+          `Delete ${lead.business}? This cannot be undone.`
         )) {
-          state.leads = state.leads.filter(
-            item => item.id !== lead.id
-          );
-
-          state.save();
-          render(state);
-          state.notify("Lead deleted.");
+          try {
+            await state.api.del(`/leads/${encodeURIComponent(lead.id)}`);
+            state.leads = state.leads.filter(item => item.id !== lead.id);
+            render(state);
+            state.notify("Lead deleted.");
+          } catch (error) {
+            state.notify(state.api.errorMessage(error));
+          }
         }
       }
     });
 
     ["searchInput", "statusFilter", "priorityFilter", "agentFilter"]
       .forEach(id => {
-        $(id).addEventListener(
+        $(id)?.addEventListener(
           id === "searchInput" ? "input" : "change",
           () => render(state)
         );
       });
 
-    $("clearFilters").addEventListener("click", () => {
+    $("clearFilters")?.addEventListener("click", () => {
       $("searchInput").value = "";
       $("statusFilter").value = "";
       $("priorityFilter").value = "";
@@ -62,14 +63,15 @@ window.PinnaPayLeadsTable = (() => {
   function render(state) {
     const { $, leads, escapeHTML, slug } = state;
 
-    const query = $("searchInput").value.trim().toLowerCase();
-    const status = $("statusFilter").value;
-    const priority = $("priorityFilter").value;
-    const agent = $("agentFilter").value;
+    const query = ($("searchInput")?.value || "").trim().toLowerCase();
+    const status = $("statusFilter")?.value || "";
+    const priority = $("priorityFilter")?.value || "";
+    const agent = $("agentFilter")?.value || "";
 
     const filtered = leads.filter(lead => {
 
       const haystack = [
+        lead.code,
         lead.business,
         lead.contact,
         lead.phone,
@@ -83,9 +85,9 @@ window.PinnaPayLeadsTable = (() => {
         (!status || lead.status === status) &&
         (!priority || lead.priority === priority) &&
         (!agent || (
-          agent === "Unassigned"
-            ? !lead.agent
-            : lead.agent === agent
+          agent === "unassigned"
+            ? !lead.agentId
+            : lead.agentId === agent
         ))
       );
     });

@@ -1,137 +1,86 @@
-/* PINNAPAY ADMIN DASHBOARD - DYNAMIC LOCAL DATA */
+/* PINNAPAY ADMIN DASHBOARD - LIVE DATA FROM THE BACKEND (GET /api/dashboard) */
 (() => {
-  const session = JSON.parse(localStorage.getItem('pinnapay_demo_session') || 'null');
-  if (!session) { location.replace('../login.html'); return; }
+  const api = window.PinnaPayAPI;
+  const session = api.getSession();
+  if (!session) return; // api.js is already redirecting to the login page
 
   const $ = id => document.getElementById(id);
-
-  const read = (key, fallback = []) => {
-    try {
-      const x = JSON.parse(localStorage.getItem(key));
-      return Array.isArray(x) ? x : fallback;
-    } catch {
-      return fallback;
-    }
-  };
-
-  const leads = read('pinnapay_leads_v1');
-  const merchants = read('pinnapay_merchants_v1');
-  const apps = read('pinnapay_applications_v1');
-  const devices = read('pinnapay_pos_devices_v1');
-  const attendance = read('pinnapay_attendance_v1');
-  const targets = read('pinnapay_targets_v1');
+  const fmt = n => Number(n || 0).toLocaleString();
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   if ($('adminName')) $('adminName').textContent = session.name || 'Admin';
 
   const logout = $('logoutButton');
-  if (logout) {
-    logout.onclick = () => {
-      localStorage.removeItem('pinnapay_demo_session');
-      location.href = '../login.html';
-    };
-  }
+  if (logout) logout.onclick = () => api.logout();
 
   const notif = $('notificationButton');
   if (notif) notif.onclick = () => location.reload();
 
-  const fmt = n => Number(n || 0).toLocaleString();
+  const toast = msg => (window.showToast ? window.showToast(msg) : console.warn(msg));
 
-  const cardNums = document.querySelectorAll('.kpi-number');
-
-  if (cardNums[0]) cardNums[0].textContent = fmt(leads.length);
-  if (cardNums[1]) cardNums[1].textContent = fmt(merchants.length);
-
-  if (cardNums[2]) {
-    cardNums[2].textContent = fmt(
-      apps.filter(a => !['Approved', 'Activated', 'Rejected'].includes(a.status)).length
-    );
+  function renderKpis(kpis) {
+    const cardNums = document.querySelectorAll('.kpi-number');
+    if (cardNums[0]) cardNums[0].textContent = fmt(kpis.leads);
+    if (cardNums[1]) cardNums[1].textContent = fmt(kpis.merchants);
+    if (cardNums[2]) cardNums[2].textContent = kpis.openApplications === null ? '—' : fmt(kpis.openApplications);
+    // the card is labelled "Sales This Month"
+    if (cardNums[3]) cardNums[3].textContent = '$' + fmt(kpis.salesValueThisMonth);
   }
 
-  if (cardNums[3]) {
-    const sales = targets.reduce(
-      (sum, t) => sum + Number(t.salesValueAchieved || 0),
-      0
-    );
-    cardNums[3].textContent = '$' + fmt(sales);
-  }
-
-  // Lead Sources
-  const sourceNames = ['Cold Calling', 'Referral', 'Online Form', 'Trade Show', 'Other'];
-  const sourceColors = ['dot-orange', 'dot-gold', 'dot-teal', 'dot-blue', 'dot-purple'];
-
-  const sourcePanel = document.querySelector('.source-legend');
-
-  if (sourcePanel) {
-    sourcePanel.innerHTML = sourceNames.map((source, i) => {
-      const count = leads.filter(l => (l.source || 'Other') === source).length;
-      const percentage = leads.length
-        ? Math.round(count / leads.length * 100)
-        : 0;
-
-      return `
-        <div>
-          <i class="source-dot ${sourceColors[i]}"></i>
-          <span>${source}</span>
-          <strong>${percentage}%</strong>
-        </div>
-      `;
-    }).join('');
-  }
-
-  // Donut chart
-  const donut = document.querySelector('.donut-chart');
-
-  if (donut) {
+  // Lead Sources legend + donut
+  function renderSources(sources, totalLeads) {
+    const sourceColors = ['dot-orange', 'dot-gold', 'dot-teal', 'dot-blue', 'dot-purple'];
     const colors = ['#fe5a01', '#ffb900', '#2eb8a6', '#5b8def', '#8b5cf6'];
 
-    const percentages = sourceNames.map(source => {
-      const count = leads.filter(l => (l.source || 'Other') === source).length;
-      return leads.length ? count / leads.length * 100 : 0;
-    });
-
-    let gradient = '';
-    let start = 0;
-
-    percentages.forEach((percentage, index) => {
-      const end = start + percentage;
-      gradient += `${colors[index]} ${start}% ${end}%,`;
-      start = end;
-    });
-
-    if (!leads.length) {
-      gradient = '#eef1f5 0% 100%';
+    const sourcePanel = document.querySelector('.source-legend');
+    if (sourcePanel) {
+      sourcePanel.innerHTML = sources.map((s, i) => `
+        <div>
+          <i class="source-dot ${sourceColors[i]}"></i>
+          <span>${esc(s.source)}</span>
+          <strong>${Math.round(s.percent)}%</strong>
+        </div>
+      `).join('');
     }
 
-    donut.style.background = `conic-gradient(${gradient})`;
+    const donut = document.querySelector('.donut-chart');
+    if (donut) {
+      let gradient = '';
+      let start = 0;
+      sources.forEach((s, i) => {
+        const end = start + s.percent;
+        gradient += `${colors[i]} ${start}% ${end}%,`;
+        start = end;
+      });
+      if (!totalLeads) gradient = '#eef1f5 0% 100%';
+      donut.style.background = `conic-gradient(${gradient.replace(/,$/, '')})`;
 
-    const inner = donut.querySelector('div');
-
-    if (inner) {
-      inner.innerHTML = `
-        <strong>${fmt(leads.length)}</strong>
-        <span>Total leads</span>
-      `;
+      const inner = donut.querySelector('div');
+      if (inner) {
+        inner.innerHTML = `
+          <strong>${fmt(totalLeads)}</strong>
+          <span>Total leads</span>
+        `;
+      }
     }
   }
 
-  // Lead Status
-  const statusList = document.querySelector('.status-list');
-
-  if (statusList) {
+  // Lead Status bars (same five stages as before)
+  function renderStatuses(leadStatus) {
+    const statusList = document.querySelector('.status-list');
+    if (!statusList) return;
     const stages = ['New', 'Contacted', 'Interested', 'Negotiation', 'Closed Won'];
     const colors = ['#fe5a01', '#ffb900', '#2eb8a6', '#5b8def', '#43b581'];
+    const byName = Object.fromEntries(leadStatus.map(s => [s.status, s]));
 
     statusList.innerHTML = stages.map((stage, i) => {
-      const count = leads.filter(l => l.status === stage).length;
-      const percentage = leads.length
-        ? Math.round(count / leads.length * 100)
-        : 0;
-
+      const s = byName[stage] || { count: 0, percent: 0 };
+      const percentage = Math.round(s.percent);
       return `
         <div class="status-item">
           <div>
             <strong>${stage}</strong>
-            <span>${fmt(count)} <b>${percentage}%</b></span>
+            <span>${fmt(s.count)} <b>${percentage}%</b></span>
           </div>
           <div class="progress">
             <i style="width:${percentage}%;background:${colors[i]}"></i>
@@ -141,93 +90,41 @@
     }).join('');
   }
 
-  // Agent performance
-  const agentBody = document.querySelector('.agent-table tbody');
-
-  if (agentBody) {
-    const names = [
-      ...new Set([
-        ...leads.map(l => l.agent),
-        ...targets.map(t => t.employeeName || t.employee || t.agent)
-      ])
-    ].filter(Boolean);
-
-    const rows = names.map(name => {
-      const leadCount = leads.filter(l => l.agent === name).length;
-
-      const targetRecord = targets.find(
-        t => (t.employeeName || t.employee || t.agent) === name
-      );
-
-      const achieved = Number(
-        targetRecord?.dealsAchieved || targetRecord?.leadsAchieved || 0
-      );
-
-      const target = Number(
-        targetRecord?.dealsTarget || targetRecord?.leadsTarget || 0
-      );
-
-      const percentage = target
-        ? Math.round(achieved / target * 100)
-        : 0;
-
-      return {
-        name,
-        leadCount,
-        achieved,
-        percentage
-      };
-    }).sort((a, b) => b.leadCount - a.leadCount).slice(0, 5);
+  // Agent performance table
+  function renderAgents(rows) {
+    const agentBody = document.querySelector('.agent-table tbody');
+    if (!agentBody) return;
 
     agentBody.innerHTML = rows.length
-      ? rows.map(row => `
+      ? rows.map(row => {
+          const achieved = row.dealsTarget ? row.dealsAchieved : (row.leadsAchieved || 0);
+          const percentage = row.targetPercent || 0;
+          return `
           <tr>
             <td>
               <span class="agent-person">
-                <i>${row.name.split(' ').map(x => x[0]).slice(0, 2).join('')}</i>
-                <b>${row.name}</b>
+                <i>${esc(row.name.split(' ').map(x => x[0]).slice(0, 2).join(''))}</i>
+                <b>${esc(row.name)}</b>
               </span>
             </td>
-            <td>${row.leadCount}</td>
-            <td>${row.achieved}</td>
+            <td>${fmt(row.leads)}</td>
+            <td>${fmt(achieved)}</td>
             <td>
-              <span class="target-pill ${row.percentage < 100 ? 'target-mid' : ''}">
-                ${row.percentage ? row.percentage + '%' : '—'}
+              <span class="target-pill ${percentage < 100 ? 'target-mid' : ''}">
+                ${percentage ? percentage + '%' : '—'}
               </span>
             </td>
           </tr>
-        `).join('')
+        `;
+        }).join('')
       : `<tr><td colspan="4">No agent data yet</td></tr>`;
   }
 
-  // Lead Trend
-  const trendButtons = document.querySelectorAll('.segmented button');
-  const plot = document.querySelector('.plot svg');
-
-  function renderTrend(months = 6) {
+  // Lead trend line
+  function renderTrend(trend) {
+    const plot = document.querySelector('.plot svg');
     if (!plot) return;
-
-    const now = new Date();
-    const labels = [];
-    const counts = [];
-
-    for (let i = months - 1; i >= 0; i--) {
-      const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
-
-      labels.push(date.toLocaleString('en-US', {
-        month: 'short'
-      }));
-
-      counts.push(
-        leads.filter(l => {
-          const leadDate = new Date(l.created || l.createdAt || 0);
-
-          return leadDate.getFullYear() === date.getFullYear() &&
-                 leadDate.getMonth() === date.getMonth();
-        }).length
-      );
-    }
-
+    const counts = trend.map(t => t.count);
     const max = Math.max(1, ...counts);
 
     const points = counts.map((value, index) => {
@@ -237,103 +134,79 @@
     }).join(' L');
 
     const path = 'M' + points;
-
     plot.innerHTML = `
       <path class="area-path" d="${path} L700 220 L0 220Z"/>
       <path class="main-path" d="${path}"/>
     `;
 
     const xLabels = document.querySelector('.x-labels');
+    if (xLabels) xLabels.innerHTML = trend.map(t => `<span>${esc(t.label)}</span>`).join('');
+  }
 
-    if (xLabels) {
-      xLabels.innerHTML = labels.map(label => `<span>${label}</span>`).join('');
+  async function load(months = 6) {
+    try {
+      const data = await api.get('/dashboard', { months });
+      renderKpis(data.kpis);
+      renderSources(data.leadSources, data.kpis.leads);
+      renderStatuses(data.leadStatus);
+      renderAgents(data.agentPerformance);
+      renderTrend(data.leadTrend);
+    } catch (error) {
+      toast(api.errorMessage(error));
     }
   }
 
-  renderTrend(6);
+  load(6);
 
+  const trendButtons = document.querySelectorAll('.segmented button');
   trendButtons.forEach(button => {
-    button.addEventListener('click', () => {
+    button.addEventListener('click', async () => {
       trendButtons.forEach(b => b.classList.remove('selected'));
       button.classList.add('selected');
-
       const value = button.textContent.trim();
-
-      renderTrend(
-        value === '7D' ? 1 :
-        value === '30D' ? 1 :
-        value === '3M' ? 3 :
-        value === '1Y' ? 12 : 6
-      );
+      const months = value === '7D' || value === '30D' ? 1 : value === '3M' ? 3 : value === '1Y' ? 12 : 6;
+      try {
+        const data = await api.get('/dashboard', { months });
+        renderTrend(data.leadTrend);
+      } catch (error) {
+        toast(api.errorMessage(error));
+      }
     });
   });
 
-  // Global search
+  // Global search: first lead, then merchant, then application
   const search = $('globalSearch');
-
   if (search) {
-    search.addEventListener('keydown', e => {
+    search.addEventListener('keydown', async e => {
       if (e.key !== 'Enter') return;
-
-      const query = search.value.trim().toLowerCase();
-      if (!query) return;
-
-      const foundLead = leads.find(l =>
-        [l.business, l.contact, l.phone, l.email, l.id]
-          .some(v => String(v || '').toLowerCase().includes(query))
-      );
-
-      const foundMerchant = merchants.find(m =>
-        [m.business, m.owner, m.phone, m.email, m.id]
-          .some(v => String(v || '').toLowerCase().includes(query))
-      );
-
-      const foundApplication = apps.find(a =>
-        [a.business, a.owner, a.id]
-          .some(v => String(v || '').toLowerCase().includes(query))
-      );
-
-      if (foundLead) {
-        location.href = `lead-details.html?id=${encodeURIComponent(foundLead.id)}`;
-      } else if (foundMerchant) {
-        location.href = 'merchants.html';
-      } else if (foundApplication) {
-        location.href = 'applications.html';
-      } else {
-        window.showToast?.('No matching saved record found.');
+      const q = search.value.trim();
+      if (q.length < 2) return;
+      try {
+        const found = await api.get('/search', { q });
+        if (found.leads[0]) location.href = `lead-details.html?id=${encodeURIComponent(found.leads[0].id)}`;
+        else if (found.merchants[0]) location.href = `merchant-details.html?id=${encodeURIComponent(found.merchants[0].id)}`;
+        else if (found.applications[0]) location.href = `applications-details.html?id=${encodeURIComponent(found.applications[0].id)}`;
+        else toast('No matching saved record found.');
+      } catch (error) {
+        toast(api.errorMessage(error));
       }
     });
   }
 
-  // Date filter notice
   const dateButton = $('dateFilter');
-
   if (dateButton) {
-    dateButton.onclick = () => {
-      window.showToast?.('Dashboard date filtering will be added in the next update.');
-    };
+    dateButton.onclick = () => toast('Dashboard date filtering will be added in the next update.');
   }
-// =====================================
-// DASHBOARD KPI CARDS NAVIGATION
-// =====================================
 
-document.querySelectorAll('[data-dashboard-link]').forEach(card => {
-
+  // KPI cards open their module
+  document.querySelectorAll('[data-dashboard-link]').forEach(card => {
     card.style.cursor = 'pointer';
-
-    card.addEventListener('click', () => {
-        window.location.href = card.dataset.dashboardLink;
-    });
-
+    card.addEventListener('click', () => { window.location.href = card.dataset.dashboardLink; });
     card.addEventListener('keydown', event => {
-
-        if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            window.location.href = card.dataset.dashboardLink;
-        }
-
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        window.location.href = card.dataset.dashboardLink;
+      }
     });
-
-});
-
+  });
 })();

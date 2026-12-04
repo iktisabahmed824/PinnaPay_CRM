@@ -1,137 +1,106 @@
 (() => {
 
-  const session = JSON.parse(
-    localStorage.getItem('pinnapay_demo_session') || 'null'
-  );
-
-  if (!session) {
-    location.replace('../login.html');
-    return;
-  }
+  const api = window.PinnaPayAPI;
+  const session = api.getSession();
+  if (!session) return; // api.js is already redirecting to the login page
 
   const form = document.getElementById('settingsForm');
-  const key = 'pinnapay_settings_v1';
 
-  const load = () => {
+  // CRM-wide settings (backend /api/settings); the rest of the form is the
+  // signed-in user's own profile.
+  const COMPANY_KEYS = ['companyName', 'contactEmail', 'contactPhone', 'timezone', 'currency', 'refresh', 'notifications', 'compact'];
+
+  let saved = {};
+
+  const toast = msg => (window.showToast ? window.showToast(msg) : alert(msg));
+
+  function fill(values) {
+    Object.entries(values).forEach(([name, value]) => {
+      const field = form.elements[name];
+      if (!field) return;
+      if (field.type === 'checkbox') field.checked = !!value;
+      else field.value = value ?? '';
+    });
+  }
+
+  function profileValues() {
+    const s = api.getSession() || session;
+    return { adminName: s.name || 'Admin', adminUsername: s.email || '' };
+  }
+
+  async function load() {
     try {
-      return JSON.parse(localStorage.getItem(key) || '{}');
-    } catch {
-      return {};
+      saved = (await api.get('/settings')).data;
+    } catch (error) {
+      toast(api.errorMessage(error));
+      saved = {};
     }
-  };
+    form.reset();
+    fill(saved);
+    fill(profileValues());
 
-  const saved = load();
-
-  // Load saved settings
-  Object.entries(saved).forEach(([name, value]) => {
-
-    const field = form.elements[name];
-
-    if (field) {
-      if (field.type === 'checkbox') {
-        field.checked = !!value;
-      } else {
-        field.value = value;
-      }
-    }
-
-  });
-
-  // Default admin name
-  if (
-    form.elements.adminName &&
-    !form.elements.adminName.value
-  ) {
-    form.elements.adminName.value = session.name || 'Admin';
+    // The username is the login email; admins change it in User Management.
+    if (form.elements.adminUsername) form.elements.adminUsername.readOnly = true;
   }
 
   // Save settings
-  form.addEventListener('submit', e => {
+  form.addEventListener('submit', async e => {
 
     e.preventDefault();
 
     const data = {};
-
     Array.from(form.elements).forEach(el => {
-
-      if (el.name) {
-        data[el.name] =
-          el.type === 'checkbox'
-            ? el.checked
-            : el.value;
-      }
-
+      if (el.name) data[el.name] = el.type === 'checkbox' ? el.checked : el.value;
     });
 
-    localStorage.setItem(key, JSON.stringify(data));
+    const company = {};
+    COMPANY_KEYS.forEach(key => {
+      if (key in data) company[key] = data[key];
+    });
 
-    // Update session display name
-    if (data.adminName) {
-      session.name = data.adminName;
+    try {
+      const canEdit = session.role === 'admin' || session.permissions?.settings?.edit === true;
+      if (canEdit) {
+        saved = (await api.put('/settings', company)).data;
+      }
 
-      localStorage.setItem(
-        'pinnapay_demo_session',
-        JSON.stringify(session)
-      );
+      const name = String(data.adminName || '').trim();
+      if (name && name !== profileValues().adminName) {
+        await api.patch('/auth/profile', { name });
+        await api.refreshMe();
+      }
+
+      toast(canEdit ? 'Settings saved successfully.' : 'Profile saved. Company settings can only be changed by an admin.');
+    } catch (error) {
+      toast(api.errorMessage(error));
     }
-
-    window.showToast?.('Settings saved successfully.');
 
   });
 
   // Reset form to saved values
   document.getElementById('settingsReset')
     .addEventListener('click', () => {
-
       form.reset();
-
-      Object.entries(saved).forEach(([name, value]) => {
-
-        const field = form.elements[name];
-
-        if (field) {
-          if (field.type === 'checkbox') {
-            field.checked = !!value;
-          } else {
-            field.value = value;
-          }
-        }
-
-      });
-
-      window.showToast?.('Form reset to saved values.');
-
+      fill(saved);
+      fill(profileValues());
+      toast('Form reset to saved values.');
     });
 
   // Logout
   const logout = document.getElementById('logoutButton');
-
-  if (logout) {
-    logout.onclick = () => {
-
-      localStorage.removeItem('pinnapay_demo_session');
-
-      location.href = '../login.html';
-
-    };
-  }
+  if (logout) logout.onclick = () => api.logout();
 
   // Search placeholder
   const search = document.getElementById('globalSearch');
 
   if (search) {
     search.addEventListener('keydown', e => {
-
-      if (
-        e.key === 'Enter' &&
-        search.value.trim()
-      ) {
-        window.showToast?.(
-          'Search can be connected to CRM records in a later pass.'
-        );
+      if (e.key === 'Enter' && search.value.trim()) {
+        toast('Search can be connected to CRM records in a later pass.');
       }
-
     });
   }
+
+  load();
 
 })();

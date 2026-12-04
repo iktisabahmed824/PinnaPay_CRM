@@ -1,15 +1,15 @@
-/* PinnaPay Leads - CSV import and export */
+/* PinnaPay Leads - CSV import and export (through the backend) */
 
 window.PinnaPayLeadsImportExport = (() => {
 
   function init(state) {
     const { $ } = state;
 
-    $("importButton").addEventListener("click", () => {
+    $("importButton")?.addEventListener("click", () => {
       $("importFile").click();
     });
 
-    $("importFile").addEventListener("change", async event => {
+    $("importFile")?.addEventListener("change", async event => {
 
       const file = event.target.files[0];
 
@@ -17,10 +17,10 @@ window.PinnaPayLeadsImportExport = (() => {
 
       const csvText = await file.text();
       const rows = parseCSV(csvText);
+      event.target.value = "";
 
       if (rows.length < 2) {
         state.notify("CSV has no lead rows.");
-        event.target.value = "";
         return;
       }
 
@@ -29,52 +29,27 @@ window.PinnaPayLeadsImportExport = (() => {
       );
 
       const get = (row, ...names) => {
-        const index = headers.findIndex(header =>
-          names.includes(header)
-        );
-
+        const index = headers.findIndex(header => names.includes(header));
         return index >= 0 ? (row[index] || "").trim() : "";
       };
 
-      let added = 0;
+      // Agent names in the file -> user ids
+      const agentByName = {};
+      (state.agents || []).forEach(a => { agentByName[a.name.toLowerCase()] = a.id; });
 
-      rows.slice(1).forEach((row, index) => {
-
-        const business = get(
-          row,
-          "business",
-          "businessname",
-          "company",
-          "companyname"
-        );
-
-        const phone = get(
-          row,
-          "phone",
-          "phonenumber",
-          "telephone"
-        );
-
+      const leads = [];
+      rows.slice(1).forEach(row => {
+        const business = get(row, "business", "businessname", "company", "companyname");
+        const phone = get(row, "phone", "phonenumber", "telephone");
         if (!business || !phone) return;
-
-        const phoneDigits = phone.replace(/\D/g, "");
-
-        const duplicate = state.leads.some(lead =>
-          (phoneDigits &&
-            lead.phone.replace(/\D/g, "") === phoneDigits) ||
-          lead.business.toLowerCase() === business.toLowerCase()
-        );
-
-        if (duplicate) return;
 
         const statusValue = get(row, "status", "leadstatus");
         const priorityValue = get(row, "priority");
+        const agentName = get(row, "agent", "assignedagent", "assignee").toLowerCase();
 
-        state.leads.push({
-          id: `L-${Date.now().toString().slice(-6)}-${index}-${added}`,
+        leads.push({
           business,
           phone,
-
           contact: get(row, "contact", "contactname", "owner", "ownername"),
           email: get(row, "email"),
           category: get(row, "category", "businesscategory"),
@@ -82,101 +57,37 @@ window.PinnaPayLeadsImportExport = (() => {
           state: get(row, "state"),
           country: get(row, "country") || "USA",
           website: get(row, "website"),
-
           source: get(row, "source", "leadsource") || "Other",
-          agent: get(row, "agent", "assignedagent", "assignee"),
-
-          status: state.statuses.includes(statusValue)
-            ? statusValue
-            : "New",
-
-          priority: ["High", "Medium", "Low"].includes(priorityValue)
-            ? priorityValue
-            : "Medium",
-
-          created: new Date().toISOString().slice(0, 10),
-          notes: get(row, "notes")
+          ...(agentByName[agentName] ? { agentId: agentByName[agentName] } : {}),
+          status: state.statuses.includes(statusValue) ? statusValue : "New",
+          priority: ["High", "Medium", "Low"].includes(priorityValue) ? priorityValue : "Medium",
+          note: get(row, "notes")
         });
-
-        added++;
       });
 
-      state.save();
-      state.render();
+      if (!leads.length) {
+        state.notify("No rows with both a business name and a phone number.");
+        return;
+      }
 
-      event.target.value = "";
-
-      state.notify(
-        `${added} lead(s) imported. Duplicates or incomplete rows were skipped.`
-      );
+      try {
+        const result = await state.api.post("/leads/import", { rows: leads, skipDuplicates: true });
+        await state.reload();
+        state.notify(
+          `${result.created} lead(s) imported. ${result.skipped.length} duplicate or invalid row(s) skipped.`
+        );
+      } catch (error) {
+        state.notify(state.api.errorMessage(error));
+      }
     });
 
-    $("exportButton").addEventListener("click", () => {
-
-      const headers = [
-        "Business Name",
-        "Contact Name",
-        "Phone",
-        "Email",
-        "Category",
-        "City",
-        "State",
-        "Country",
-        "Website",
-        "Source",
-        "Assigned Agent",
-        "Status",
-        "Priority",
-        "Created",
-        "Notes"
-      ];
-
-      const keys = [
-        "business",
-        "contact",
-        "phone",
-        "email",
-        "category",
-        "city",
-        "state",
-        "country",
-        "website",
-        "source",
-        "agent",
-        "status",
-        "priority",
-        "created",
-        "notes"
-      ];
-
-      const csv = [
-        headers,
-        ...state.leads.map(lead =>
-          keys.map(key => lead[key] || "")
-        )
-      ]
-        .map(row =>
-          row.map(value =>
-            `"${String(value).replace(/"/g, '""')}"`
-          ).join(",")
-        )
-        .join("\r\n");
-
-      const blob = new Blob([csv], {
-        type: "text/csv;charset=utf-8;"
-      });
-
-      const url = URL.createObjectURL(blob);
-
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "pinnapay-leads.csv";
-
-      link.click();
-
-      URL.revokeObjectURL(url);
-
-      state.notify("Lead CSV exported.");
+    $("exportButton")?.addEventListener("click", async () => {
+      try {
+        await state.api.download("/leads/export", null, "pinnapay-leads.csv");
+        state.notify("Lead CSV exported.");
+      } catch (error) {
+        state.notify(state.api.errorMessage(error));
+      }
     });
   }
 

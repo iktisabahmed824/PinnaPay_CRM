@@ -1,232 +1,13 @@
 /* =========================================
-   PINNAPAY REPORTS
+   PINNAPAY REPORTS (figures from the backend: GET /api/reports)
 ========================================= */
 
-const REPORT_STORAGE = {
-    leads: "pinnapay_leads_v1",
-    merchants: "pinnapay_merchants_v1",
-    applications: "pinnapay_applications_v1"
-};
-
-let reportData = {
-    leads: [],
-    merchants: [],
-    applications: []
-};
-
-
-/* =========================================
-   STORAGE HELPERS
-========================================= */
-
-function getStorageData(key) {
-
-    try {
-
-        const raw = localStorage.getItem(key);
-
-        if (!raw) return [];
-
-        const parsed = JSON.parse(raw);
-
-        if (Array.isArray(parsed)) return parsed;
-
-        if (parsed && Array.isArray(parsed.data)) {
-            return parsed.data;
-        }
-
-        if (parsed && Array.isArray(parsed.records)) {
-            return parsed.records;
-        }
-
-        if (parsed && Array.isArray(parsed.items)) {
-            return parsed.items;
-        }
-
-        return [];
-
-    } catch (error) {
-
-        console.warn("Unable to read storage:", key);
-
-        return [];
-    }
-}
-
-function loadReportsData() {
-
-    reportData.leads = getStorageData(REPORT_STORAGE.leads);
-    reportData.merchants = getStorageData(REPORT_STORAGE.merchants);
-    reportData.applications = getStorageData(REPORT_STORAGE.applications);
-}
-
-
-/* =========================================
-   DATE HELPERS
-========================================= */
-
-function getRecordDate(record) {
-
-    const possibleFields = [
-        "createdAt",
-        "created_at",
-        "dateCreated",
-        "date",
-        "timestamp",
-        "submittedAt",
-        "applicationDate",
-        "registeredAt"
-    ];
-
-    for (const field of possibleFields) {
-
-        if (record[field]) {
-
-            const parsed = new Date(record[field]);
-
-            if (!isNaN(parsed.getTime())) {
-                return parsed;
-            }
-        }
-    }
-
-    return null;
-}
-
-function isWithinSelectedPeriod(record) {
-
-    const period = document.getElementById("reportPeriod").value;
-
-    if (period === "all") return true;
-
-    const recordDate = getRecordDate(record);
-
-    // Records without date are included rather than discarded.
-    if (!recordDate) return true;
-
-    const now = new Date();
-
-    if (period === "today") {
-
-        return recordDate.toDateString() === now.toDateString();
-    }
-
-    const days = Number(period);
-
-    if (!days) return true;
-
-    const startDate = new Date();
-
-    startDate.setDate(now.getDate() - days);
-
-    startDate.setHours(0, 0, 0, 0);
-
-    return recordDate >= startDate;
-}
-
-function getFilteredData() {
-
-    return {
-        leads: reportData.leads.filter(isWithinSelectedPeriod),
-        merchants: reportData.merchants.filter(isWithinSelectedPeriod),
-        applications: reportData.applications.filter(isWithinSelectedPeriod)
-    };
-}
+const reportsApi = window.PinnaPayAPI;
 
 
 /* =========================================
    GENERAL HELPERS
 ========================================= */
-
-function getField(record, fields) {
-
-    for (const field of fields) {
-
-        if (record[field] !== undefined &&
-            record[field] !== null &&
-            record[field] !== "") {
-
-            return record[field];
-        }
-    }
-
-    return "";
-}
-
-function normalizeStatus(value) {
-
-    return String(value || "Unknown")
-        .trim()
-        .replace(/[_-]/g, " ")
-        .replace(/\s+/g, " ")
-        .toLowerCase()
-        .replace(/\b\w/g, letter => letter.toUpperCase());
-}
-
-function getLeadStatus(lead) {
-
-    return normalizeStatus(
-        getField(lead, [
-            "status",
-            "leadStatus",
-            "lead_status",
-            "stage"
-        ])
-    );
-}
-
-function getApplicationStatus(application) {
-
-    return normalizeStatus(
-        getField(application, [
-            "status",
-            "applicationStatus",
-            "application_status",
-            "stage"
-        ])
-    );
-}
-
-function getMerchantStatus(merchant) {
-
-    return normalizeStatus(
-        getField(merchant, [
-            "status",
-            "merchantStatus",
-            "merchant_status"
-        ])
-    );
-}
-
-function getAgentName(record) {
-
-    return getField(record, [
-        "assignedTo",
-        "assigned_to",
-        "agent",
-        "agentName",
-        "agent_name",
-        "owner",
-        "ownerName",
-        "salesRep",
-        "sales_rep",
-        "createdBy",
-        "created_by"
-    ]);
-}
-
-function getRecordName(record) {
-
-    return getField(record, [
-        "name",
-        "fullName",
-        "full_name",
-        "username",
-        "agentName",
-        "agent_name",
-        "email"
-    ]);
-}
 
 function getInitials(name) {
 
@@ -241,35 +22,12 @@ function getInitials(name) {
 
 function escapeHTML(value) {
 
-    return String(value)
+    return String(value ?? "")
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#039;");
-}
-
-
-/* =========================================
-   LEAD CONVERSION
-========================================= */
-
-function isConvertedLead(lead) {
-
-    const status = getLeadStatus(lead).toLowerCase();
-
-    const convertedStatuses = [
-        "converted",
-        "closed won",
-        "won",
-        "merchant",
-        "approved",
-        "completed"
-    ];
-
-    return convertedStatuses.some(
-        item => status.includes(item)
-    );
 }
 
 
@@ -288,50 +46,30 @@ const statusColors = [
     "#7B8493"
 ];
 
-function renderStatusReport(containerId, records, getStatus) {
+// entries: [{ status, count, percent }] (already sorted by count)
+function renderStatusReport(containerId, entries, emptyText = "No records available.") {
 
     const container = document.getElementById(containerId);
+    if (!container) return;
 
-    if (!records.length) {
+    if (!entries || !entries.length) {
 
         container.innerHTML = `
             <div class="report-empty">
-                No records available.
+                ${escapeHTML(emptyText)}
             </div>
         `;
 
         return;
     }
 
-    const counts = {};
-
-    records.forEach(record => {
-
-        const status = getStatus(record);
-
-        counts[status] = (counts[status] || 0) + 1;
-    });
-
-    const entries = Object.entries(counts)
-        .sort((a, b) => b[1] - a[1]);
-
-    const maxValue = Math.max(
-        ...entries.map(entry => entry[1]),
-        1
-    );
+    const maxValue = Math.max(...entries.map(entry => entry.count), 1);
 
     container.innerHTML = entries.map((entry, index) => {
 
-        const status = entry[0];
-        const count = entry[1];
+        const color = statusColors[index % statusColors.length];
 
-        const color = statusColors[
-            index % statusColors.length
-        ];
-
-        const percentage = (count / records.length) * 100;
-
-        const width = (count / maxValue) * 100;
+        const width = (entry.count / maxValue) * 100;
 
         return `
             <div class="report-status-row">
@@ -344,14 +82,14 @@ function renderStatusReport(containerId, records, getStatus) {
                               style="background:${color}">
                         </span>
 
-                        ${escapeHTML(status)}
+                        ${escapeHTML(entry.status)}
 
                     </div>
 
                     <span class="report-status-count">
-                        ${count}
+                        ${entry.count}
                         <span style="color:#8993a2;font-weight:400">
-                            (${percentage.toFixed(1)}%)
+                            (${Number(entry.percent).toFixed(1)}%)
                         </span>
                     </span>
 
@@ -376,37 +114,11 @@ function renderStatusReport(containerId, records, getStatus) {
    AGENT REPORT
 ========================================= */
 
-function renderAgentReport(leads) {
+function renderAgentReport(agents) {
 
     const container = document.getElementById("agentReportTable");
 
-    const agents = {};
-
-    leads.forEach(lead => {
-
-        const agentName = getAgentName(lead);
-
-        if (!agentName) return;
-
-        if (!agents[agentName]) {
-
-            agents[agentName] = {
-                total: 0,
-                converted: 0
-            };
-        }
-
-        agents[agentName].total++;
-
-        if (isConvertedLead(lead)) {
-            agents[agentName].converted++;
-        }
-    });
-
-    const entries = Object.entries(agents)
-        .sort((a, b) => b[1].converted - a[1].converted);
-
-    if (!entries.length) {
+    if (!agents.length) {
 
         container.innerHTML = `
             <tr>
@@ -419,16 +131,9 @@ function renderAgentReport(leads) {
         return;
     }
 
-    container.innerHTML = entries.map(entry => {
+    container.innerHTML = agents.map(agent => {
 
-        const name = entry[0];
-        const stats = entry[1];
-
-        const rate = stats.total
-            ? (stats.converted / stats.total) * 100
-            : 0;
-
-        const barWidth = Math.min(rate, 100);
+        const barWidth = Math.min(agent.rate, 100);
 
         return `
             <tr>
@@ -437,23 +142,23 @@ function renderAgentReport(leads) {
                     <div class="report-agent-cell">
 
                         <div class="report-agent-avatar">
-                            ${getInitials(name)}
+                            ${escapeHTML(getInitials(agent.name))}
                         </div>
 
                         <span class="report-agent-name">
-                            ${escapeHTML(name)}
+                            ${escapeHTML(agent.name)}
                         </span>
 
                     </div>
                 </td>
 
-                <td>${stats.total}</td>
+                <td>${agent.total}</td>
 
-                <td>${stats.converted}</td>
+                <td>${agent.converted}</td>
 
                 <td>
                     <span class="report-rate">
-                        ${rate.toFixed(1)}%
+                        ${Number(agent.rate).toFixed(1)}%
                     </span>
                 </td>
 
@@ -478,27 +183,14 @@ function renderAgentReport(leads) {
 
 function renderMerchantReport(merchants) {
 
-    const active = merchants.filter(merchant => {
-
-        const status = getMerchantStatus(merchant).toLowerCase();
-
-        return (
-            status.includes("active") ||
-            status.includes("approved") ||
-            status.includes("live")
-        );
-    });
-
-    const other = merchants.length - active.length;
-
     document.getElementById("merchantReportTotal").textContent =
-        merchants.length;
+        merchants.total;
 
     document.getElementById("merchantReportActive").textContent =
-        active.length;
+        merchants.active;
 
     document.getElementById("merchantReportOther").textContent =
-        other;
+        merchants.other;
 }
 
 
@@ -506,41 +198,24 @@ function renderMerchantReport(merchants) {
    KPI RENDER
 ========================================= */
 
-function renderKPIs(data) {
+function renderKPIs(kpis) {
 
-    const leads = data.leads.length;
-    const merchants = data.merchants.length;
-    const applications = data.applications.length;
+    const leads = kpis.leads;
+    const merchants = kpis.merchants;
+    const applications = kpis.applications;
+    const conversion = Number(kpis.conversionRate || 0);
 
-    const converted = data.leads.filter(isConvertedLead).length;
+    const fmt = n => (n === null || n === undefined ? "—" : Number(n).toLocaleString());
 
-    const conversion = leads
-        ? (converted / leads) * 100
-        : 0;
+    document.getElementById("totalLeads").textContent = fmt(leads);
+    document.getElementById("totalMerchants").textContent = fmt(merchants);
+    document.getElementById("totalApplications").textContent = fmt(applications);
+    document.getElementById("conversionRate").textContent = conversion.toFixed(1) + "%";
 
-    document.getElementById("totalLeads").textContent =
-        leads.toLocaleString();
-
-    document.getElementById("totalMerchants").textContent =
-        merchants.toLocaleString();
-
-    document.getElementById("totalApplications").textContent =
-        applications.toLocaleString();
-
-    document.getElementById("conversionRate").textContent =
-        conversion.toFixed(1) + "%";
-
-    document.getElementById("summaryLeads").textContent =
-        leads.toLocaleString();
-
-    document.getElementById("summaryApplications").textContent =
-        applications.toLocaleString();
-
-    document.getElementById("summaryMerchants").textContent =
-        merchants.toLocaleString();
-
-    document.getElementById("summaryConversion").textContent =
-        conversion.toFixed(1) + "%";
+    document.getElementById("summaryLeads").textContent = fmt(leads);
+    document.getElementById("summaryApplications").textContent = fmt(applications);
+    document.getElementById("summaryMerchants").textContent = fmt(merchants);
+    document.getElementById("summaryConversion").textContent = conversion.toFixed(1) + "%";
 }
 
 
@@ -548,29 +223,34 @@ function renderKPIs(data) {
    RENDER ALL
 ========================================= */
 
-function renderReports() {
+function selectedPeriod() {
+    return document.getElementById("reportPeriod").value || "all";
+}
 
-    loadReportsData();
+async function renderReports() {
 
-    const data = getFilteredData();
+    let report;
+    try {
+        report = await reportsApi.get("/reports", { period: selectedPeriod() });
+    } catch (error) {
+        const message = reportsApi.errorMessage(error);
+        if (window.showToast) window.showToast(message);
+        return;
+    }
 
-    renderKPIs(data);
+    renderKPIs(report.kpis);
 
-    renderStatusReport(
-        "leadStatusReport",
-        data.leads,
-        getLeadStatus
-    );
+    renderStatusReport("leadStatusReport", report.leadStatus);
 
     renderStatusReport(
         "applicationStatusReport",
-        data.applications,
-        getApplicationStatus
+        report.applicationStatus || [],
+        report.applicationStatus === null ? "You do not have access to applications." : "No records available."
     );
 
-    renderAgentReport(data.leads);
+    renderAgentReport(report.agents);
 
-    renderMerchantReport(data.merchants);
+    renderMerchantReport(report.merchants);
 }
 
 
@@ -578,149 +258,14 @@ function renderReports() {
    CSV EXPORT
 ========================================= */
 
-function downloadCSV(filename, rows) {
-
-    const csvContent = rows.map(row => {
-
-        return row.map(value => {
-
-            const text = String(value ?? "");
-
-            return '"' + text.replace(/"/g, '""') + '"';
-
-        }).join(",");
-
-    }).join("\n");
-
-    const blob = new Blob(
-        ["\uFEFF" + csvContent],
-        { type: "text/csv;charset=utf-8;" }
-    );
-
-    const url = URL.createObjectURL(blob);
-
-    const link = document.createElement("a");
-
-    link.href = url;
-    link.download = filename;
-
-    document.body.appendChild(link);
-
-    link.click();
-
-    link.remove();
-
-    URL.revokeObjectURL(url);
-}
-
-function exportReportCSV() {
-
-    const data = getFilteredData();
-
-    const rows = [
-        ["PINNAPAY CRM REPORT"],
-        ["Generated", new Date().toLocaleString()],
-        [],
-        ["OVERVIEW"],
-        ["Metric", "Value"],
-        ["Total Leads", data.leads.length],
-        ["Total Merchants", data.merchants.length],
-        ["Total Applications", data.applications.length],
-        [
-            "Conversion Rate",
-            data.leads.length
-                ? (
-                    data.leads.filter(isConvertedLead).length /
-                    data.leads.length *
-                    100
-                ).toFixed(1) + "%"
-                : "0%"
-        ],
-        [],
-        ["LEAD STATUS"],
-        ["Status", "Count"]
-    ];
-
-    const leadStatuses = {};
-
-    data.leads.forEach(lead => {
-
-        const status = getLeadStatus(lead);
-
-        leadStatuses[status] = (leadStatuses[status] || 0) + 1;
-    });
-
-    Object.entries(leadStatuses).forEach(entry => {
-
-        rows.push([entry[0], entry[1]]);
-    });
-
-    rows.push([]);
-    rows.push(["APPLICATION STATUS"]);
-    rows.push(["Status", "Count"]);
-
-    const appStatuses = {};
-
-    data.applications.forEach(application => {
-
-        const status = getApplicationStatus(application);
-
-        appStatuses[status] = (appStatuses[status] || 0) + 1;
-    });
-
-    Object.entries(appStatuses).forEach(entry => {
-
-        rows.push([entry[0], entry[1]]);
-    });
-
-    rows.push([]);
-    rows.push(["AGENT PERFORMANCE"]);
-    rows.push(["Agent", "Leads", "Converted", "Conversion Rate"]);
-
-    const agents = {};
-
-    data.leads.forEach(lead => {
-
-        const name = getAgentName(lead);
-
-        if (!name) return;
-
-        if (!agents[name]) {
-
-            agents[name] = {
-                total: 0,
-                converted: 0
-            };
-        }
-
-        agents[name].total++;
-
-        if (isConvertedLead(lead)) {
-            agents[name].converted++;
-        }
-    });
-
-    Object.entries(agents).forEach(entry => {
-
-        const name = entry[0];
-        const stats = entry[1];
-
-        const rate = stats.total
-            ? (stats.converted / stats.total * 100).toFixed(1) + "%"
-            : "0%";
-
-        rows.push([
-            name,
-            stats.total,
-            stats.converted,
-            rate
-        ]);
-    });
-
-    downloadCSV(
-        "PinnaPay_Report_" + new Date().toISOString().slice(0, 10) + ".csv",
-        rows
-    );
+async function exportReportCSV() {
+    try {
+        await reportsApi.download("/reports/export", { period: selectedPeriod() }, "PinnaPay_Report.csv");
+    } catch (error) {
+        const message = reportsApi.errorMessage(error);
+        if (window.showToast) window.showToast(message);
+        else alert(message);
+    }
 }
 
 
@@ -733,6 +278,9 @@ document.getElementById("reportPeriod")
 
 document.getElementById("exportReports")
     .addEventListener("click", exportReportCSV);
+
+document.getElementById("logoutButton")
+    ?.addEventListener("click", () => reportsApi.logout());
 
 
 /* =========================================

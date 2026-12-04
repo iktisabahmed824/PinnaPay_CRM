@@ -1,45 +1,23 @@
 
 /* PinnaPay Manager Leads
-   Manager-specific controller.
-   Admin files and Admin data are not modified.
+   Manager-specific controller (data from the backend).
+   The backend only returns the manager's own and their team's leads.
 */
 
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "pinnapay_leads_v1";
-  const USERS_KEY = "pinnapay_users_v1";
-  const SESSION_KEY = "pinnapay_demo_session";
-
+  const api = window.PinnaPayAPI;
   const $ = id => document.getElementById(id);
 
-  const statuses = [
-    "New",
-    "Contacted",
-    "Follow-up",
-    "Interested",
-    "Negotiation",
-    "Converted",
-    "Lost"
-  ];
+  // This page labels two statuses differently from the backend.
+  const TO_BACKEND = { Converted: "Closed Won", Lost: "Closed Lost" };
+  const TO_PAGE = { "Closed Won": "Converted", "Closed Lost": "Lost" };
+  const label = status => TO_PAGE[status] || status;
 
-  let allLeads = [];
   let teamLeads = [];
   let teamAgents = [];
   let session = null;
-
-  function readJSON(key, fallback) {
-    try {
-      const value = JSON.parse(localStorage.getItem(key));
-      return value ?? fallback;
-    } catch {
-      return fallback;
-    }
-  }
-
-  function saveAllLeads() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(allLeads));
-  }
 
   function escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -66,47 +44,39 @@
 
     setTimeout(() => {
       toast.classList.remove("show");
-    }, 2600);
+    }, 2800);
   }
 
-  function getManager() {
-    const users = readJSON(USERS_KEY, []);
-    const userId = session?.userId || session?.id;
-
-    return users.find(user => user.id === userId) || session;
+  async function loadLeads() {
+    const all = [];
+    let page = 1;
+    for (;;) {
+      const res = await api.get("/leads", { page, pageSize: 200 });
+      all.push(...res.data);
+      if (all.length >= res.total || res.data.length === 0) break;
+      page += 1;
+    }
+    teamLeads = all.map(lead => ({ ...lead, created: String(lead.created || "").slice(0, 10) }));
   }
 
-  function getAssignedAgents() {
-    const users = readJSON(USERS_KEY, []);
-    const manager = getManager();
-
-    const assignedIds = Array.isArray(manager?.assignedAgents)
-      ? manager.assignedAgents
-      : [];
-
-    return users.filter(user =>
-      assignedIds.includes(user.id) &&
-      String(user.role || "").toLowerCase() === "agent" &&
-      String(user.status || "Active").toLowerCase() === "active"
-    );
+  async function reload() {
+    try {
+      await loadLeads();
+    } catch (error) {
+      notify(api.errorMessage(error));
+    }
+    render();
   }
 
-  function getTeamLeadRecords() {
-    const agentNames = teamAgents.map(agent =>
-      String(agent.name || agent.username || "").trim().toLowerCase()
-    );
-
-    return allLeads.filter(lead => {
-      const assignedName = String(lead.agent || "")
-        .trim()
-        .toLowerCase();
-
-      return assignedName && agentNames.includes(assignedName);
-    });
-  }
-
-  function refreshTeamLeads() {
-    teamLeads = getTeamLeadRecords();
+  async function loadTeamAgents() {
+    const me = api.getSession() || {};
+    const ids = me.teamAgentIds || [];
+    try {
+      const users = await api.lookupUsers();
+      teamAgents = users.filter(u => ids.includes(u.id));
+    } catch {
+      teamAgents = [];
+    }
   }
 
   function fillAgentDropdowns() {
@@ -117,42 +87,35 @@
     assigned.innerHTML = '<option value="">Select Agent</option>';
 
     teamAgents.forEach(agent => {
-      const name = agent.name || agent.username || "";
-
       const filterOption = document.createElement("option");
-      filterOption.value = name;
-      filterOption.textContent = name;
+      filterOption.value = agent.id;
+      filterOption.textContent = agent.name;
       filter.appendChild(filterOption);
 
       const formOption = document.createElement("option");
-      formOption.value = name;
-      formOption.textContent = name;
+      formOption.value = agent.id;
+      formOption.textContent = agent.name;
       assigned.appendChild(formOption);
     });
   }
 
-  function init() {
-    session = readJSON(SESSION_KEY, null);
+  async function init() {
+    session = api.getSession();
 
-    if (!session) {
+    if (!session) return; // api.js redirects to login
+
+    if (String(session.role || "").toLowerCase() !== "manager") {
       window.location.href = "../login.html";
       return;
     }
 
-    if (String(session.role || session.roleName || "").toLowerCase() !== "manager") {
-      window.location.href = "../login.html";
-      return;
-    }
-
-    allLeads = readJSON(STORAGE_KEY, []);
-    if (!Array.isArray(allLeads)) allLeads = [];
-
-    teamAgents = getAssignedAgents();
-
-    refreshTeamLeads();
-    fillAgentDropdowns();
     setUserInformation();
     bindEvents();
+    render();
+
+    await api.ready;
+    await Promise.all([loadTeamAgents(), loadLeads().catch(error => notify(api.errorMessage(error)))]);
+    fillAgentDropdowns();
     render();
   }
 
@@ -198,6 +161,18 @@
     });
 
     $("importFile").addEventListener("change", importCSV);
+
+    document.querySelectorAll("#logoutButton, #managerLogout, [data-logout]")
+      .forEach(btn => btn.addEventListener("click", () => api.logout()));
+  }
+
+  function setSelectValue(id, value) {
+    const select = $(id);
+    if (!select) return;
+    if (value && ![...select.options].some(o => o.value === value || o.textContent === value)) {
+      select.insertAdjacentHTML("beforeend", `<option>${escapeHTML(value)}</option>`);
+    }
+    select.value = value;
   }
 
   function openModal(lead = null) {
@@ -215,16 +190,16 @@
     $("contactName").value = lead?.contact || "";
     $("phone").value = lead?.phone || "";
     $("email").value = lead?.email || "";
-    $("category").value = lead?.category || "";
+    setSelectValue("category", lead?.category || "");
     $("city").value = lead?.city || "";
     $("state").value = lead?.state || "";
     $("country").value = lead?.country || "USA";
     $("website").value = lead?.website || "";
-    $("source").value = lead?.source || "Cold Calling";
-    $("assignedAgent").value = lead?.agent || "";
-    $("leadStatus").value = lead?.status || "New";
+    setSelectValue("source", lead?.source || "Cold Calling");
+    $("assignedAgent").value = lead?.agentId || "";
+    setSelectValue("leadStatus", label(lead?.status || "New"));
     $("priority").value = lead?.priority || "Medium";
-    $("notes").value = lead?.notes || "";
+    $("notes").value = ""; // anything typed here is added as a new note
 
     $("leadModal").hidden = false;
     $("businessName").focus();
@@ -234,46 +209,41 @@
     $("leadModal").hidden = true;
   }
 
-  function saveLead(event) {
+  async function send(method, path, body) {
+    try {
+      return await api.request(method, path, { body });
+    } catch (error) {
+      if (error.code === "POSSIBLE_DUPLICATE") {
+        const dup = error.details && error.details.duplicate;
+        if (confirm(`Possible duplicate: ${dup ? dup.business : "existing lead"}. Save anyway?`)) {
+          return api.request(method, path, { body: { ...body, allowDuplicate: true } });
+        }
+        return null;
+      }
+      throw error;
+    }
+  }
+
+  async function saveLead(event) {
     event.preventDefault();
 
     const id = $("leadId").value;
     const business = $("businessName").value.trim();
     const phone = $("phone").value.trim();
-    const agent = $("assignedAgent").value;
+    const agentId = $("assignedAgent").value;
 
-    if (!business || !phone || !agent) {
+    if (!business || !phone || !agentId) {
       notify("Please complete all required fields.");
       return;
     }
 
-    if (!teamAgents.some(item =>
-      (item.name || item.username) === agent
-    )) {
+    if (!teamAgents.some(item => item.id === agentId)) {
       notify("Please select an agent from your assigned team.");
       return;
     }
 
-    refreshTeamLeads();
-
-    const existing = teamLeads.find(item => item.id === id);
-
-    const phoneDigits = phone.replace(/\D/g, "");
-
-    const duplicate = teamLeads.find(item =>
-      item.id !== id && (
-        (phoneDigits &&
-          String(item.phone || "").replace(/\D/g, "") === phoneDigits) ||
-        String(item.business || "").toLowerCase() === business.toLowerCase()
-      )
-    );
-
-    if (duplicate && !confirm(
-      `Possible duplicate: ${duplicate.business}. Save anyway?`
-    )) return;
-
-    const lead = {
-      id: id || `L-${Date.now()}`,
+    const status = $("leadStatus").value;
+    const body = {
       business,
       contact: $("contactName").value.trim(),
       phone,
@@ -284,34 +254,31 @@
       country: $("country").value.trim(),
       website: $("website").value.trim(),
       source: $("source").value,
-      agent,
-      status: $("leadStatus").value,
-      priority: $("priority").value,
-      created: existing?.created || new Date().toISOString().slice(0, 10),
-      notes: $("notes").value.trim(),
-      updated: new Date().toISOString()
+      agentId,
+      status: TO_BACKEND[status] || status,
+      priority: $("priority").value
     };
+    const note = $("notes").value.trim();
 
-    if (existing) {
-      const index = allLeads.findIndex(item => item.id === id);
-      if (index === -1) {
-        notify("Lead could not be found.");
-        return;
+    try {
+      let saved;
+      if (id) {
+        saved = await send("PATCH", `/leads/${encodeURIComponent(id)}`, body);
+        if (saved && note) await api.post(`/leads/${encodeURIComponent(id)}/notes`, { text: note });
+      } else {
+        saved = await send("POST", "/leads", { ...body, note: note || undefined });
       }
-      allLeads[index] = lead;
-    } else {
-      allLeads.unshift(lead);
+      if (!saved) return;
+
+      closeModal();
+      await reload();
+      notify(id ? "Lead updated successfully." : "Lead added successfully.");
+    } catch (error) {
+      notify(api.errorMessage(error));
     }
-
-    saveAllLeads();
-    refreshTeamLeads();
-    closeModal();
-    render();
-
-    notify(existing ? "Lead updated successfully." : "Lead added successfully.");
   }
 
-  function handleTableAction(event) {
+  async function handleTableAction(event) {
     const editButton = event.target.closest("[data-edit]");
     const deleteButton = event.target.closest("[data-delete]");
 
@@ -333,13 +300,14 @@
 
       if (!confirm(`Delete ${lead.business}?`)) return;
 
-      allLeads = allLeads.filter(item => item.id !== lead.id);
-
-      saveAllLeads();
-      refreshTeamLeads();
-      render();
-
-      notify("Lead deleted successfully.");
+      try {
+        await api.del(`/leads/${encodeURIComponent(lead.id)}`);
+        teamLeads = teamLeads.filter(item => item.id !== lead.id);
+        render();
+        notify("Lead deleted successfully.");
+      } catch (error) {
+        notify(api.errorMessage(error));
+      }
     }
   }
 
@@ -352,8 +320,6 @@
   }
 
   function render() {
-    refreshTeamLeads();
-
     const query = $("searchInput").value.trim().toLowerCase();
     const status = $("statusFilter").value;
     const priority = $("priorityFilter").value;
@@ -361,6 +327,7 @@
 
     const filtered = teamLeads.filter(lead => {
       const haystack = [
+        lead.code,
         lead.business,
         lead.contact,
         lead.phone,
@@ -371,9 +338,9 @@
 
       return (
         (!query || haystack.includes(query)) &&
-        (!status || lead.status === status) &&
+        (!status || label(lead.status) === status) &&
         (!priority || lead.priority === priority) &&
-        (!agent || lead.agent === agent)
+        (!agent || lead.agentId === agent)
       );
     });
 
@@ -423,11 +390,11 @@
 
         <td>${escapeHTML(lead.phone)}</td>
         <td>${escapeHTML(lead.source)}</td>
-        <td>${escapeHTML(lead.agent)}</td>
+        <td>${escapeHTML(lead.agent || "Unassigned")}</td>
 
         <td>
-          <span class="status-pill status-${slug(lead.status)}">
-            ${escapeHTML(lead.status)}
+          <span class="status-pill status-${slug(label(lead.status))}">
+            ${escapeHTML(label(lead.status))}
           </span>
         </td>
 
@@ -453,53 +420,17 @@
     `).join("");
   }
 
-  function exportCSV() {
-    refreshTeamLeads();
-
+  async function exportCSV() {
     if (!teamLeads.length) {
       notify("No team leads available to export.");
       return;
     }
-
-    const headers = [
-      "Business Name", "Contact Name", "Phone", "Email",
-      "Category", "City", "State", "Country", "Website",
-      "Source", "Assigned Agent", "Status", "Priority",
-      "Created", "Notes"
-    ];
-
-    const keys = [
-      "business", "contact", "phone", "email",
-      "category", "city", "state", "country", "website",
-      "source", "agent", "status", "priority", "created", "notes"
-    ];
-
-    const csv = [
-      headers,
-      ...teamLeads.map(lead => keys.map(key => lead[key] || ""))
-    ].map(row =>
-      row.map(value =>
-        `"${String(value).replace(/"/g, '""')}"`
-      ).join(",")
-    ).join("\r\n");
-
-    downloadCSV(csv, "pinnapay-manager-team-leads.csv");
-    notify("Team leads exported.");
-  }
-
-  function downloadCSV(csv, filename) {
-    const blob = new Blob(["\uFEFF" + csv], {
-      type: "text/csv;charset=utf-8;"
-    });
-
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-
-    link.href = url;
-    link.download = filename;
-    link.click();
-
-    URL.revokeObjectURL(url);
+    try {
+      await api.download("/leads/export", null, "pinnapay-manager-team-leads.csv");
+      notify("Team leads exported.");
+    } catch (error) {
+      notify(api.errorMessage(error));
+    }
   }
 
   async function importCSV(event) {
@@ -514,10 +445,10 @@
 
     const text = await file.text();
     const rows = parseCSV(text);
+    event.target.value = "";
 
     if (rows.length < 2) {
       notify("CSV has no lead rows.");
-      event.target.value = "";
       return;
     }
 
@@ -530,35 +461,21 @@
       return index >= 0 ? String(row[index] || "").trim() : "";
     };
 
-    let added = 0;
-
-    rows.slice(1).forEach((row, index) => {
+    const leads = [];
+    rows.slice(1).forEach(row => {
       const business = get(row, "business", "businessname", "company");
       const phone = get(row, "phone", "phonenumber");
-
       if (!business || !phone) return;
 
-      const agentName = get(row, "agent", "assignedagent", "assignee");
-
-      if (!teamAgents.some(agent =>
-        (agent.name || agent.username) === agentName
-      )) return;
-
-      const phoneDigits = phone.replace(/\D/g, "");
-
-      const duplicate = allLeads.some(lead =>
-        (phoneDigits &&
-          String(lead.phone || "").replace(/\D/g, "") === phoneDigits) ||
-        String(lead.business || "").toLowerCase() === business.toLowerCase()
-      );
-
-      if (duplicate) return;
+      // only rows assigned to one of this manager's agents
+      const agentName = get(row, "agent", "assignedagent", "assignee").toLowerCase();
+      const agent = teamAgents.find(a => a.name.toLowerCase() === agentName);
+      if (!agent) return;
 
       const statusValue = get(row, "status", "leadstatus");
       const priorityValue = get(row, "priority");
 
-      allLeads.push({
-        id: `L-${Date.now()}-${index}`,
+      leads.push({
         business,
         phone,
         contact: get(row, "contact", "contactname", "owner"),
@@ -569,24 +486,25 @@
         country: get(row, "country") || "USA",
         website: get(row, "website"),
         source: get(row, "source", "leadsource") || "Other",
-        agent: agentName,
-        status: statuses.includes(statusValue) ? statusValue : "New",
-        priority: ["High", "Medium", "Low"].includes(priorityValue)
-          ? priorityValue
-          : "Medium",
-        created: new Date().toISOString().slice(0, 10),
-        notes: get(row, "notes")
+        agentId: agent.id,
+        status: TO_BACKEND[statusValue] || statusValue || "New",
+        priority: ["High", "Medium", "Low"].includes(priorityValue) ? priorityValue : "Medium",
+        note: get(row, "notes")
       });
-
-      added++;
     });
 
-    saveAllLeads();
-    refreshTeamLeads();
-    render();
+    if (!leads.length) {
+      notify("No rows assigned to your team agents.");
+      return;
+    }
 
-    event.target.value = "";
-    notify(`${added} team lead(s) imported.`);
+    try {
+      const result = await api.post("/leads/import", { rows: leads, skipDuplicates: true });
+      await reload();
+      notify(`${result.created} team lead(s) imported.`);
+    } catch (error) {
+      notify(api.errorMessage(error));
+    }
   }
 
   function parseCSV(text) {

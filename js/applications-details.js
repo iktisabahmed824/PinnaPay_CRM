@@ -1,15 +1,11 @@
-/* PINNAPAY CRM APPLICATION DETAILS */
+/* PINNAPAY CRM APPLICATION DETAILS (data from the backend) */
 
-(() => {
-  const KEY = 'pinnapay_applications_v1';
+(async () => {
+  const api = window.PinnaPayAPI;
   const $ = id => document.getElementById(id);
-
-  let records = JSON.parse(localStorage.getItem(KEY) || '[]');
 
   const id = new URLSearchParams(location.search).get('id') ||
     sessionStorage.getItem('pinnapay_application_view_id');
-
-  const r = records.find(x => x.id === id);
 
   const esc = s => String(s ?? '—').replace(/[&<>"']/g, c => ({
     '&': '&amp;',
@@ -19,18 +15,18 @@
     "'": '&#39;'
   }[c]));
 
-  const toast = m => {
-    const t = $('applicationToast');
-    t.textContent = m;
-    t.classList.add('show');
-    setTimeout(() => t.classList.remove('show'), 2200);
-  };
-
   function back() {
     location.href = 'applications.html';
   }
 
   $('backToApplications').onclick = back;
+
+  let r = null;
+  try {
+    r = (await api.get(`/applications/${encodeURIComponent(id || '')}`)).data;
+  } catch {
+    r = null;
+  }
 
   if (!r) {
     $('applicationDetailsBody').innerHTML =
@@ -40,7 +36,7 @@
   }
 
   $('detailBusiness').textContent = r.business || 'Application Details';
-  $('detailId').textContent = r.id;
+  $('detailId').textContent = r.code;
   $('detailNotes').textContent = r.notes || 'No notes recorded.';
 
   const item = (label, val) => `
@@ -49,6 +45,8 @@
       <strong>${esc(val || '—')}</strong>
     </div>
   `;
+
+  const has = v => v !== null && v !== undefined && v !== '';
 
   $('applicationDetailsBody').innerHTML = `
     <div class="details-grid">
@@ -65,7 +63,7 @@
 
       <div class="details-card">
         <h2>Application Information</h2>
-        ${item('Application ID', r.id)}
+        ${item('Application ID', r.code)}
         ${item('Submission Date', r.date)}
         ${item('Status', r.status)}
         ${item('Assigned Agent', r.agent)}
@@ -75,16 +73,16 @@
         <h2>Deal Information</h2>
         ${item('POS Device', r.device)}
         ${item('Device Quantity', r.quantity)}
-        ${item('Monthly Lease', r.lease ? `$${r.lease}` : '—')}
-        ${item('Processing Rate', r.rate ? `${r.rate}%` : '—')}
-        ${item('Transaction Fee', r.transactionFee ? `$${r.transactionFee}` : '—')}
+        ${item('Monthly Lease', has(r.lease) ? `$${r.lease}` : '—')}
+        ${item('Processing Rate', has(r.rate) ? `${r.rate}%` : '—')}
+        ${item('Transaction Fee', has(r.transactionFee) ? `$${r.transactionFee}` : '—')}
         ${item('Surcharge / Other Fee', r.surcharge ? `$${r.surcharge}` : '—')}
       </div>
 
     </div>
   `;
 
-  const docs = [
+  const docs = r.documentTypes || [
     'Business License',
     'Owner ID',
     'Bank Statement',
@@ -111,13 +109,14 @@
   $('editApplication').onclick = edit;
   $('detailsEditButton').onclick = edit;
 
-  $('deleteApplication').onclick = () => {
+  $('deleteApplication').onclick = async () => {
     if (confirm('Delete this application? This cannot be undone.')) {
-      records = records.filter(x => x.id !== r.id);
-
-      localStorage.setItem(KEY, JSON.stringify(records));
-
-      back();
+      try {
+        await api.del(`/applications/${encodeURIComponent(r.id)}`);
+        back();
+      } catch (error) {
+        alert(api.errorMessage(error));
+      }
     }
   };
 })();

@@ -1,4 +1,6 @@
 
+/* PinnaPay Leads - add / edit form (leads.html modal and add-lead.html page) */
+
 window.PinnaPayLeadsForm = (() => {
 
   let state, $;
@@ -8,6 +10,12 @@ window.PinnaPayLeadsForm = (() => {
   const put = (id, value) => {
     const element = $(id);
     if (element) element.value = value ?? "";
+  };
+
+  // Read a field that may not exist on every page.
+  const val = id => {
+    const element = $(id);
+    return element ? String(element.value || "").trim() : undefined;
   };
 
   function reset() {
@@ -21,6 +29,14 @@ window.PinnaPayLeadsForm = (() => {
     if (title) title.textContent = "Add New Lead";
   }
 
+  function ensureOption(selectId, value) {
+    const select = $(selectId);
+    if (!select || !value) return;
+    if (![...select.options].some(o => o.value === value || o.textContent === value)) {
+      select.insertAdjacentHTML("beforeend", `<option>${state.escapeHTML(value)}</option>`);
+    }
+  }
+
   function openModal(lead = null) {
 
     reset();
@@ -28,6 +44,7 @@ window.PinnaPayLeadsForm = (() => {
     if (lead) {
 
       put("leadId", lead.id);
+      ensureOption("offeredDevice", lead.offeredDevice);
 
       for (const [id, value] of Object.entries({
         businessName: lead.business,
@@ -40,7 +57,7 @@ window.PinnaPayLeadsForm = (() => {
         country: lead.country || "USA",
         website: lead.website,
         source: lead.source,
-        assignedAgent: lead.agent,
+        assignedAgent: lead.agentId || "",
         leadStatus: lead.status,
         priority: lead.priority,
         offeredDevice: lead.offeredDevice,
@@ -61,12 +78,8 @@ window.PinnaPayLeadsForm = (() => {
         put(id, value);
       }
 
-      put(
-        "notes",
-        Array.isArray(lead.notes)
-          ? lead.notes.map(n => typeof n === "string" ? n : n.text || "").join("\n")
-          : lead.notes || ""
-      );
+      // Notes are a history now: anything typed here is added as a new note.
+      put("notes", "");
 
       const title = $("modalTitle");
       if (title) title.textContent = "Edit Lead";
@@ -80,6 +93,78 @@ window.PinnaPayLeadsForm = (() => {
     reset();
   }
 
+  // Device list from the POS catalog (keeps "Select device" and "Other").
+  async function fillDevices() {
+    const select = $("offeredDevice");
+    if (!select) return;
+    try {
+      const res = await state.api.get("/devices", { status: "Active" });
+      const current = select.value;
+      select.innerHTML =
+        `<option value="">Select device</option>` +
+        res.data.map(d => `<option>${state.escapeHTML(d.name)}</option>`).join("") +
+        `<option>Other</option>`;
+      select.value = current;
+    } catch {
+      // keep the options written in the page
+    }
+  }
+
+  function payloadFromForm() {
+    const device = val("offeredDevice");
+    const details = val("offeredDetails");
+
+    const body = {
+      business: val("businessName"),
+      contact: val("contactName"),
+      phone: val("phone"),
+      email: val("email"),
+      category: val("category"),
+      city: val("city"),
+      state: val("state"),
+      country: val("country"),
+      website: val("website"),
+      source: val("source"),
+      agentId: val("assignedAgent"),
+      status: val("leadStatus"),
+      priority: val("priority"),
+      offeredDevice: device === "Other" ? "" : device,
+      offeredQuantity: val("offeredQuantity"),
+      offeredLease: val("offeredLease"),
+      offeredRate: val("offeredRate"),
+      offeredTransactionFee: val("offeredTransactionFee"),
+      offeredSurcharge: val("offeredSurcharge"),
+      currentTransactionFee: val("currentTransactionFee"),
+      monthlyVolume: val("monthlyVolume"),
+      currentProvider: val("currentProvider"),
+      offeredPromotion: val("offeredPromotion"),
+      offeredDetails: device === "Other" && !/other device/i.test(details || "")
+        ? ["Other device", details].filter(Boolean).join(" — ")
+        : details,
+      remarks: val("remarks")
+    };
+
+    // Fields missing on this page are left out (undefined).
+    Object.keys(body).forEach(key => body[key] === undefined && delete body[key]);
+    return body;
+  }
+
+  // POST/PATCH, asking before saving a possible duplicate.
+  async function send(method, path, body) {
+    try {
+      return await state.api.request(method, path, { body });
+    } catch (error) {
+      if (error.code === "POSSIBLE_DUPLICATE") {
+        const dup = error.details && error.details.duplicate;
+        if (confirm(`Possible duplicate: ${dup ? dup.business : "existing lead"}. Save anyway?`)) {
+          return state.api.request(method, path, { body: { ...body, allowDuplicate: true } });
+        }
+        return null;
+      }
+      throw error;
+    }
+  }
+
   function init(api) {
 
     state = api;
@@ -88,135 +173,63 @@ window.PinnaPayLeadsForm = (() => {
     const form = $("leadForm");
     if (!form) return;
 
-    $("addLeadButton")?.addEventListener(
-      "click",
-      () => openModal()
-    );
+    fillDevices();
 
-    $("emptyAddButton")?.addEventListener(
-      "click",
-      () => openModal()
-    );
-
-    $("closeModal")?.addEventListener(
-      "click",
-      closeModal
-    );
-
-    $("cancelModal")?.addEventListener(
-      "click",
-      closeModal
-    );
+    $("addLeadButton")?.addEventListener("click", () => openModal());
+    $("emptyAddButton")?.addEventListener("click", () => openModal());
+    $("closeModal")?.addEventListener("click", closeModal);
+    $("cancelModal")?.addEventListener("click", closeModal);
 
     modal()?.addEventListener("click", event => {
       if (event.target === modal()) closeModal();
     });
 
-    form.addEventListener("submit", event => {
+    let saving = false;
+
+    form.addEventListener("submit", async event => {
 
       event.preventDefault();
+      if (saving) return;
 
-      const id = $("leadId").value;
+      const id = val("leadId");
+      const body = payloadFromForm();
+      const note = val("notes");
 
-      const old = state.leads.find(
-        lead => lead.id === id
-      );
+      saving = true;
+      try {
+        let saved;
+        if (id) {
+          saved = await send("PATCH", `/leads/${encodeURIComponent(id)}`, body);
+          if (saved && note) await state.api.post(`/leads/${encodeURIComponent(id)}/notes`, { text: note });
+        } else {
+          saved = await send("POST", "/leads", { ...body, note: note || undefined });
+        }
+        if (!saved) return; // duplicate warning cancelled
 
-      const business = $("businessName").value.trim();
-      const phone = $("phone").value.trim();
+        const lead = saved.data;
 
-      const duplicate = state.leads.find(lead =>
-        lead.id !== id &&
-        (
-          String(lead.phone || "").replace(/\D/g, "") === phone.replace(/\D/g, "") ||
-          String(lead.business || "").toLowerCase() === business.toLowerCase()
-        )
-      );
+        // add-lead.html: optional follow-up, then open the new lead
+        if (!$("leadsTableBody")) {
+          const wantsFollowup = $("createFollowup") ? $("createFollowup").checked : false;
+          const at = val("followupAt");
+          if (!id && wantsFollowup && at) {
+            await state.api.post(`/leads/${encodeURIComponent(lead.id)}/followups`, {
+              at: new Date(at).toISOString(),
+              note: val("followupNote")
+            });
+          }
+          location.href = `lead-details.html?id=${encodeURIComponent(lead.id)}`;
+          return;
+        }
 
-      if (
-        duplicate &&
-        !confirm(`Possible duplicate: ${duplicate.business}. Save anyway?`)
-      ) {
-        return;
+        closeModal();
+        await state.reload();
+        state.notify(id ? "Lead updated" : "Lead created");
+      } catch (error) {
+        state.notify(state.api.errorMessage(error));
+      } finally {
+        saving = false;
       }
-
-      const lead = {
-        ...(old || {}),
-
-        id: id || "LD-" + Date.now().toString().slice(-6),
-
-        business,
-        contact: $("contactName").value.trim(),
-        phone,
-        email: $("email").value.trim(),
-        category: $("category").value,
-        city: $("city").value.trim(),
-        state: $("state").value.trim(),
-        country: $("country").value.trim(),
-        website: $("website").value.trim(),
-        source: $("source").value,
-        agent: $("assignedAgent").value,
-        status: $("leadStatus").value,
-        priority: $("priority").value,
-
-        created: old?.created || new Date().toISOString(),
-        updated: new Date().toISOString(),
-
-        notes: old?.notes || [],
-        followups: old?.followups || [],
-        activity: old?.activity || [],
-
-        offeredDevice: $("offeredDevice").value,
-        offeredQuantity: $("offeredQuantity").value
-          ? Number($("offeredQuantity").value)
-          : "",
-        offeredLease: $("offeredLease").value
-          ? Number($("offeredLease").value)
-          : "",
-        offeredRate: $("offeredRate").value
-          ? Number($("offeredRate").value)
-          : "",
-        offeredTransactionFee: $("offeredTransactionFee").value
-        ? Number($("offeredTransactionFee").value)
-        : "",
-
-        offeredSurcharge: $("offeredSurcharge").value.trim(),
-
-        currentTransactionFee: $("currentTransactionFee").value.trim(),
-        monthlyVolume: $("monthlyVolume").value.trim(),
-        currentProvider: $("currentProvider").value.trim(),
-
-        offeredPromotion: $("offeredPromotion").value.trim(),
-        offeredDetails: $("offeredDetails").value.trim(),
-        remarks: $("remarks").value.trim()
-      };
-
-      const note = $("notes").value.trim();
-
-      if (note) {
-        lead.notes.unshift({
-          text: note,
-          at: new Date().toISOString()
-        });
-      }
-
-      state.log(
-        lead,
-        old ? "Lead updated" : "Lead created"
-      );
-
-      if (old) {
-        state.leads = state.leads.map(
-          item => item.id === id ? lead : item
-        );
-      } else {
-        state.leads.unshift(lead);
-      }
-
-      state.save();
-      closeModal();
-      state.render();
-      state.notify(old ? "Lead updated" : "Lead created");
 
     });
 

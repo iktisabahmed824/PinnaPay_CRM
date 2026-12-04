@@ -1,16 +1,21 @@
 /* ==========================================
    PINNAPAY CRM - ATTENDANCE MODULE
+   (manual entries saved in the backend; ZKTeco sync comes later)
 ========================================== */
 
-const ATTENDANCE_KEY = "pinnapay_attendance_v1";
+const attendanceApi = window.PinnaPayAPI;
 
-let attendanceRecords = JSON.parse(
-    localStorage.getItem(ATTENDANCE_KEY) || "[]"
-);
+let attendanceRecords = [];
+let attendanceStats = null;
+let attendanceEmployees = [];
 
 let editingAttendanceId = null;
 
-const attendanceToday = new Date().toISOString().split("T")[0];
+// local "today" (not UTC), so the cards match the office day
+const attendanceToday = (() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+})();
 
 /* ==========================================
    ELEMENTS
@@ -37,14 +42,63 @@ const attendanceRemarks = document.getElementById("attendanceRemarks");
 const attendanceToast = document.getElementById("attendanceToast");
 
 /* ==========================================
-   STORAGE
+   DATA
 ========================================== */
 
-function saveAttendance() {
-    localStorage.setItem(
-        ATTENDANCE_KEY,
-        JSON.stringify(attendanceRecords)
-    );
+async function loadAttendance() {
+    const all = [];
+    let page = 1;
+    let stats = null;
+    for (;;) {
+        const res = await attendanceApi.get("/attendance", { page, pageSize: 500, statsDate: attendanceToday });
+        all.push(...res.data);
+        stats = res.stats;
+        if (all.length >= res.total || res.data.length === 0) break;
+        page += 1;
+    }
+    attendanceRecords = all;
+    attendanceStats = stats;
+}
+
+async function reloadAttendance(message) {
+    try {
+        await loadAttendance();
+        if (message) showAttendanceToast(message);
+    } catch (error) {
+        showAttendanceToast(attendanceApi.errorMessage(error));
+    }
+    renderAttendance();
+}
+
+// Employee name box keeps its look; suggestions + auto-filled Employee ID.
+async function setupEmployeeSuggestions() {
+    try {
+        attendanceEmployees = await attendanceApi.lookupUsers();
+    } catch {
+        attendanceEmployees = [];
+    }
+    if (!attendanceEmployee) return;
+
+    let list = document.getElementById("attendanceEmployeeList");
+    if (!list) {
+        list = document.createElement("datalist");
+        list.id = "attendanceEmployeeList";
+        document.body.appendChild(list);
+    }
+    list.innerHTML = attendanceEmployees
+        .map(u => `<option value="${attendanceEscape(u.name)}"></option>`)
+        .join("");
+    attendanceEmployee.setAttribute("list", "attendanceEmployeeList");
+    attendanceEmployee.setAttribute("autocomplete", "off");
+
+    attendanceEmployee.addEventListener("change", () => {
+        const match = attendanceEmployees.find(
+            u => u.name.toLowerCase() === attendanceEmployee.value.trim().toLowerCase()
+        );
+        if (match && match.employeeCode && attendanceEmployeeId && !attendanceEmployeeId.value) {
+            attendanceEmployeeId.value = match.employeeCode;
+        }
+    });
 }
 
 /* ==========================================
@@ -95,9 +149,10 @@ function showAttendanceToast(message) {
     attendanceToast.textContent = message;
     attendanceToast.classList.add("show");
 
-    setTimeout(() => {
+    clearTimeout(showAttendanceToast.timer);
+    showAttendanceToast.timer = setTimeout(() => {
         attendanceToast.classList.remove("show");
-    }, 2500);
+    }, 2800);
 }
 
 /* ==========================================
@@ -131,19 +186,17 @@ function renderAttendance() {
 
     filteredRecords.sort((a, b) => b.date.localeCompare(a.date));
 
+    const emptyState = document.getElementById("attendanceEmptyState");
+
     if (filteredRecords.length === 0) {
 
         attendanceTableBody.innerHTML = "";
-
-        const emptyState = document.getElementById("attendanceEmptyState");
 
         if (emptyState) {
             emptyState.style.display = "block";
         }
 
     } else {
-
-        const emptyState = document.getElementById("attendanceEmptyState");
 
         if (emptyState) {
             emptyState.style.display = "none";
@@ -188,13 +241,13 @@ function renderAttendance() {
                         <div class="attendance-actions">
                             <button
                                 class="attendance-edit-btn"
-                                onclick="editAttendance('${record.id}')">
+                                onclick="editAttendance('${attendanceEscape(record.id)}')">
                                 Edit
                             </button>
 
                             <button
                                 class="attendance-delete-btn"
-                                onclick="deleteAttendance('${record.id}')">
+                                onclick="deleteAttendance('${attendanceEscape(record.id)}')">
                                 Delete
                             </button>
                         </div>
@@ -209,47 +262,21 @@ function renderAttendance() {
 }
 
 /* ==========================================
-   STATS
+   STATS (today, from the backend)
 ========================================== */
 
 function updateAttendanceStats() {
+    const stats = attendanceStats || { totalEmployees: 0, present: 0, late: 0, absent: 0 };
 
-    const todayRecords = attendanceRecords.filter(
-        record => record.date === attendanceToday
-    );
+    const totalEmployeesElement = document.getElementById("attendanceTotalEmployees");
+    const presentElement = document.getElementById("attendancePresent");
+    const lateElement = document.getElementById("attendanceLate");
+    const absentElement = document.getElementById("attendanceAbsent");
 
-    const present = todayRecords.filter(
-        record => record.status === "Present"
-    ).length;
-
-    const late = todayRecords.filter(
-        record => record.status === "Late"
-    ).length;
-
-    const absent = todayRecords.filter(
-        record => record.status === "Absent"
-    ).length;
-
-    const totalEmployeesElement =
-        document.getElementById("attendanceTotalEmployees");
-
-    const presentElement =
-        document.getElementById("attendancePresent");
-
-    const lateElement =
-        document.getElementById("attendanceLate");
-
-    const absentElement =
-        document.getElementById("attendanceAbsent");
-
-    if (totalEmployeesElement) {
-        totalEmployeesElement.textContent =
-            new Set(attendanceRecords.map(record => record.employeeId || record.employee)).size;
-    }
-
-    if (presentElement) presentElement.textContent = present;
-    if (lateElement) lateElement.textContent = late;
-    if (absentElement) absentElement.textContent = absent;
+    if (totalEmployeesElement) totalEmployeesElement.textContent = stats.totalEmployees;
+    if (presentElement) presentElement.textContent = stats.present;
+    if (lateElement) lateElement.textContent = stats.late;
+    if (absentElement) absentElement.textContent = stats.absent;
 }
 
 /* ==========================================
@@ -277,6 +304,11 @@ function updateAttendanceRecordCount(count) {
    MODAL
 ========================================== */
 
+function showAttendanceModal() {
+    attendanceModalOverlay?.removeAttribute("hidden");
+    attendanceModalOverlay?.classList.add("active");
+}
+
 function openAttendanceModal() {
     editingAttendanceId = null;
     attendanceForm?.reset();
@@ -289,8 +321,7 @@ function openAttendanceModal() {
         attendanceFormDate.value = attendanceToday;
     }
 
-    attendanceModalOverlay?.removeAttribute("hidden");
-    attendanceModalOverlay?.classList.add("active");
+    showAttendanceModal();
 }
 
 function closeAttendanceModalFunction() {
@@ -304,7 +335,14 @@ function closeAttendanceModalFunction() {
    ADD / UPDATE
 ========================================== */
 
-attendanceForm?.addEventListener("submit", function (event) {
+// Employee ID (code) wins; otherwise match the typed name to a user.
+function resolveEmployee(name, code) {
+    if (code) return { employeeId: code };
+    const match = attendanceEmployees.find(u => u.name.toLowerCase() === name.toLowerCase());
+    return match ? { userId: match.id } : null;
+}
+
+attendanceForm?.addEventListener("submit", async function (event) {
 
     event.preventDefault();
 
@@ -321,62 +359,27 @@ attendanceForm?.addEventListener("submit", function (event) {
         return;
     }
 
-    const duplicate = attendanceRecords.some(record =>
-        record.employeeId === employeeId &&
-        record.date === date &&
-        record.id !== editingAttendanceId &&
-        employeeId !== ""
-    );
-
-    if (duplicate) {
-        showAttendanceToast("Attendance already exists for this employee and date.");
+    const who = resolveEmployee(employee, employeeId);
+    if (!who) {
+        showAttendanceToast(`No employee named "${employee}". Pick one from the suggestions or enter the Employee ID.`);
         return;
     }
 
-    if (editingAttendanceId) {
+    const body = { ...who, date, checkIn, checkOut, status, remarks };
 
-        const recordIndex = attendanceRecords.findIndex(
-            record => record.id === editingAttendanceId
-        );
-
-        if (recordIndex !== -1) {
-
-            attendanceRecords[recordIndex] = {
-                ...attendanceRecords[recordIndex],
-                employee,
-                employeeId,
-                date,
-                checkIn,
-                checkOut,
-                status,
-                remarks
-            };
+    try {
+        if (editingAttendanceId) {
+            await attendanceApi.patch(`/attendance/${encodeURIComponent(editingAttendanceId)}`, body);
+            closeAttendanceModalFunction();
+            await reloadAttendance("Attendance updated successfully.");
+        } else {
+            await attendanceApi.post("/attendance", body);
+            closeAttendanceModalFunction();
+            await reloadAttendance("Attendance added successfully.");
         }
-
-        showAttendanceToast("Attendance updated successfully.");
-
-    } else {
-
-        const newRecord = {
-            id: Date.now().toString(),
-            employee,
-            employeeId,
-            date,
-            checkIn,
-            checkOut,
-            status,
-            remarks,
-            createdAt: new Date().toISOString()
-        };
-
-        attendanceRecords.push(newRecord);
-
-        showAttendanceToast("Attendance added successfully.");
+    } catch (error) {
+        showAttendanceToast(attendanceApi.errorMessage(error));
     }
-
-    saveAttendance();
-    renderAttendance();
-    closeAttendanceModalFunction();
 });
 
 /* ==========================================
@@ -405,14 +408,14 @@ window.editAttendance = function (id) {
         attendanceModalTitle.textContent = "Edit Attendance";
     }
 
-    attendanceModalOverlay?.classList.add("active");
+    showAttendanceModal();
 };
 
 /* ==========================================
    DELETE
 ========================================== */
 
-window.deleteAttendance = function (id) {
+window.deleteAttendance = async function (id) {
 
     const confirmed = confirm(
         "Are you sure you want to delete this attendance record?"
@@ -420,14 +423,12 @@ window.deleteAttendance = function (id) {
 
     if (!confirmed) return;
 
-    attendanceRecords = attendanceRecords.filter(
-        record => record.id !== id
-    );
-
-    saveAttendance();
-    renderAttendance();
-
-    showAttendanceToast("Attendance deleted.");
+    try {
+        await attendanceApi.del(`/attendance/${encodeURIComponent(id)}`);
+        await reloadAttendance("Attendance deleted.");
+    } catch (error) {
+        showAttendanceToast(attendanceApi.errorMessage(error));
+    }
 };
 
 /* ==========================================
@@ -464,16 +465,7 @@ document.getElementById("cancelAttendanceForm")
     ?.addEventListener("click", closeAttendanceModalFunction);
 
 document.getElementById("refreshAttendance")
-    ?.addEventListener("click", function () {
-
-        attendanceRecords = JSON.parse(
-            localStorage.getItem(ATTENDANCE_KEY) || "[]"
-        );
-
-        renderAttendance();
-
-        showAttendanceToast("Attendance refreshed.");
-    });
+    ?.addEventListener("click", () => reloadAttendance("Attendance refreshed."));
 
 attendanceModalOverlay?.addEventListener("click", function (event) {
 
@@ -482,8 +474,13 @@ attendanceModalOverlay?.addEventListener("click", function (event) {
     }
 });
 
+document.getElementById("logoutButton")
+    ?.addEventListener("click", () => attendanceApi.logout());
+
 /* ==========================================
    INITIALIZATION
 ========================================== */
 
 renderAttendance();
+setupEmployeeSuggestions();
+reloadAttendance();

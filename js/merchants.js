@@ -1,113 +1,36 @@
 
-/* PINNAPAY CRM - MERCHANTS MODULE */
+/* PINNAPAY CRM - MERCHANTS MODULE (data from the backend) */
 
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "pinnapay_merchants_v1";
+  const api = window.PinnaPayAPI;
   const $ = id => document.getElementById(id);
 
-  const statuses = ["Active", "Pending", "Inactive", "Suspended", "Closed"];
-
-  const sampleMerchants = [
-    {
-      id: "m001",
-      business: "Sunrise Cafe",
-      owner: "Michael Brown",
-      phone: "+1 415 555 0134",
-      email: "michael@sunrisecafe.com",
-      category: "Cafe",
-      provider: "Square",
-      processor: "First Data",
-      rate: "2.6%",
-      volume: "25000",
-      ticket: "35",
-      agent: "Ali Shah",
-      status: "Active",
-      address: "San Jose, CA, USA",
-      created: "2026-11-20"
-    },
-    {
-      id: "m002",
-      business: "Market Basket Mini Mart",
-      owner: "Sarah Wilson",
-      phone: "+1 415 555 0188",
-      email: "sarah@marketbasket.com",
-      category: "Mini Mart",
-      provider: "Clover",
-      processor: "Fiserv",
-      rate: "2.5%",
-      volume: "42000",
-      ticket: "22",
-      agent: "Muzammil",
-      status: "Pending",
-      address: "San Francisco, CA, USA",
-      created: "2026-11-19"
-    },
-    {
-      id: "m003",
-      business: "Oak & Stone Restaurant",
-      owner: "David Miller",
-      phone: "+1 408 555 0112",
-      email: "david@oakstone.com",
-      category: "Restaurant",
-      provider: "Toast",
-      processor: "Toast",
-      rate: "2.9%",
-      volume: "58000",
-      ticket: "65",
-      agent: "Saad Ahmed",
-      status: "Active",
-      address: "San Jose, CA, USA",
-      created: "2026-11-18"
-    },
-    {
-      id: "m004",
-      business: "Corner Stop",
-      owner: "Jessica Lee",
-      phone: "+1 916 555 0199",
-      email: "jessica@cornerstop.com",
-      category: "Convenience Store",
-      provider: "Ingenico",
-      processor: "Worldpay",
-      rate: "2.7%",
-      volume: "18000",
-      ticket: "18",
-      agent: "Unassigned",
-      status: "Inactive",
-      address: "Sacramento, CA, USA",
-      created: "2026-11-17"
-    }
-  ];
-
-  let merchants = loadMerchants();
+  let merchants = [];
+  let agents = [];
   let toastTimer;
   let editingMerchantId = null;
 
-  
-    function loadMerchants() {
-        try {
-            const saved = localStorage.getItem(STORAGE_KEY);
-
-        if (saved !== null) {
-            return JSON.parse(saved);
-        }
-
-    // Save sample merchants on first visit
-        localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify(sampleMerchants)
-    );
-
-    return sampleMerchants;
-    } 
-        catch (error) {
-        console.error("Merchant loading error:", error);
-        return sampleMerchants;
+  async function loadMerchants() {
+    const all = [];
+    let page = 1;
+    for (;;) {
+      const res = await api.get("/merchants", { page, pageSize: 200 });
+      all.push(...res.data);
+      if (all.length >= res.total || res.data.length === 0) break;
+      page += 1;
+    }
+    return all;
   }
-}
-  function saveMerchants() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(merchants));
+
+  async function reload() {
+    try {
+      merchants = await loadMerchants();
+    } catch (error) {
+      notify(api.errorMessage(error));
+    }
+    render();
   }
 
   function escapeHTML(value) {
@@ -135,8 +58,11 @@
   }
 
   function statusClass(status) {
-    return "status-" + status.toLowerCase().replace(/\s+/g, "-");
+    return "status-" + String(status || "").toLowerCase().replace(/\s+/g, "-");
   }
+
+  // "2.6" -> "2.6%" for display, like the old sample data
+  const showRate = rate => (rate === null || rate === undefined || rate === "" ? "" : `${rate}%`);
 
   function render() {
     const query = $("merchantSearch").value.trim().toLowerCase();
@@ -145,6 +71,7 @@
 
     const filtered = merchants.filter(merchant => {
       const searchable = [
+        merchant.code,
         merchant.business,
         merchant.owner,
         merchant.phone,
@@ -219,6 +146,26 @@
     `).join("");
   }
 
+  // Agent field stays a text box; suggestions come from the real users.
+  async function setupAgentSuggestions() {
+    try {
+      agents = (await api.lookupUsers()).filter(u => u.role === "Agent" || u.role === "Manager");
+    } catch {
+      agents = [];
+    }
+    const input = $("merchantAgent");
+    if (!input) return;
+    let list = $("merchantAgentList");
+    if (!list) {
+      list = document.createElement("datalist");
+      list.id = "merchantAgentList";
+      document.body.appendChild(list);
+    }
+    list.innerHTML = agents.map(a => `<option value="${escapeHTML(a.name)}"></option>`).join("");
+    input.setAttribute("list", "merchantAgentList");
+    input.setAttribute("autocomplete", "off");
+  }
+
   // OPEN ADD / EDIT MODAL
   function openModal(merchant = null) {
     const overlay = $("merchantModalOverlay");
@@ -242,9 +189,9 @@
       $("merchantCategory").value = merchant.category || "";
       $("merchantProvider").value = merchant.provider || "";
       $("merchantProcessor").value = merchant.processor || "";
-      $("merchantRate").value = merchant.rate || "";
-      $("merchantVolume").value = merchant.volume || "";
-      $("merchantTicket").value = merchant.ticket || "";
+      $("merchantRate").value = showRate(merchant.rate);
+      $("merchantVolume").value = merchant.volume ?? "";
+      $("merchantTicket").value = merchant.ticket ?? "";
       $("merchantAgent").value = merchant.agent || "";
       $("merchantStatus").value = merchant.status || "Pending";
       $("merchantAddress").value = merchant.address || "";
@@ -261,14 +208,15 @@
   }
 
   // SAVE ADD / EDIT FORM
-  function saveMerchant(event) {
+  async function saveMerchant(event) {
     event.preventDefault();
 
     const formData = new FormData($("merchantForm"));
     const data = Object.fromEntries(formData.entries());
 
-    const duplicate = merchants.find(m =>
-      m.phone.trim().toLowerCase() === data.phone.trim().toLowerCase() &&
+    const digits = String(data.phone || "").replace(/\D/g, "").slice(-10);
+    const duplicate = digits && merchants.find(m =>
+      String(m.phone || "").replace(/\D/g, "").slice(-10) === digits &&
       m.id !== editingMerchantId
     );
 
@@ -277,31 +225,37 @@
       return;
     }
 
-    if (editingMerchantId) {
-      merchants = merchants.map(m =>
-        m.id === editingMerchantId
-          ? { ...m, ...data, updated: new Date().toISOString() }
-          : m
-      );
-
-      notify("Merchant updated successfully.");
-    } else {
-      merchants.unshift({
-        id: "m" + Date.now(),
-        ...data,
-        created: new Date().toISOString().slice(0, 10)
-      });
-
-      notify("Merchant added successfully.");
+    // agent name -> user id
+    const agentName = String(data.agent || "").trim();
+    delete data.agent;
+    if (agentName) {
+      const agent = agents.find(a => a.name.toLowerCase() === agentName.toLowerCase());
+      if (!agent) {
+        notify(`No active agent named "${agentName}". Pick one from the suggestions.`);
+        return;
+      }
+      data.agentId = agent.id;
+    } else if (editingMerchantId) {
+      data.agentId = null;
     }
 
-    saveMerchants();
-    render();
-    closeMerchantModal();
+    try {
+      if (editingMerchantId) {
+        await api.patch(`/merchants/${encodeURIComponent(editingMerchantId)}`, data);
+        notify("Merchant updated successfully.");
+      } else {
+        await api.post("/merchants", data);
+        notify("Merchant added successfully.");
+      }
+      closeMerchantModal();
+      await reload();
+    } catch (error) {
+      notify(api.errorMessage(error));
+    }
   }
 
   // TABLE EDIT / DELETE ACTIONS
-  function handleTableActions(event) {
+  async function handleTableActions(event) {
     const editButton = event.target.closest("[data-edit]");
     const deleteButton = event.target.closest("[data-delete]");
 
@@ -320,34 +274,33 @@
 
       if (
         merchant &&
-        confirm(`Delete ${merchant.business}? This cannot be undone in this demo.`)
+        confirm(`Delete ${merchant.business}? This cannot be undone.`)
       ) {
-        merchants = merchants.filter(m => m.id !== merchant.id);
-
-        saveMerchants();
-        render();
-        notify("Merchant deleted.");
+        try {
+          await api.del(`/merchants/${encodeURIComponent(merchant.id)}`);
+          merchants = merchants.filter(m => m.id !== merchant.id);
+          render();
+          notify("Merchant deleted.");
+        } catch (error) {
+          notify(api.errorMessage(error));
+        }
       }
     }
   }
 
   // INITIALIZE PAGE EVENTS
-  function init() {
+  async function init() {
 
-    // Add Merchant button
     $("addMerchantButton").addEventListener("click", () => {
       openModal();
     });
 
-    // Table actions
     $("merchantsTableBody").addEventListener("click", handleTableActions);
 
-    // Search and filters
     $("merchantSearch").addEventListener("input", render);
     $("merchantStatusFilter").addEventListener("change", render);
     $("merchantCategoryFilter").addEventListener("change", render);
 
-    // Clear filters
     $("clearMerchantFilters").addEventListener("click", () => {
       $("merchantSearch").value = "";
       $("merchantStatusFilter").value = "";
@@ -356,20 +309,15 @@
       render();
     });
 
-    // CROSS BUTTON - NOW REGISTERED ON PAGE LOAD
     $("closeMerchantModal").addEventListener("click", closeMerchantModal);
-
-    // CANCEL BUTTON - NOW REGISTERED ON PAGE LOAD
     $("cancelMerchantModal").addEventListener("click", closeMerchantModal);
 
-    // Close by clicking outside modal
     $("merchantModalOverlay").addEventListener("click", event => {
       if (event.target === $("merchantModalOverlay")) {
         closeMerchantModal();
       }
     });
 
-    // Close modal with Escape key
     document.addEventListener("keydown", event => {
       if (
         event.key === "Escape" &&
@@ -379,29 +327,19 @@
       }
     });
 
-    // Form submit
     $("merchantForm").addEventListener("submit", saveMerchant);
 
-    // Logout
     const logoutButton = $("logoutButton");
-
-    if (logoutButton) {
-      logoutButton.addEventListener("click", () => {
-        localStorage.removeItem("pinnapay_demo_session");
-        window.location.href = "../login.html";
-      });
-    }
+    if (logoutButton) logoutButton.addEventListener("click", () => api.logout());
 
     render();
+    await Promise.all([reload(), setupAgentSuggestions()]);
+
     const editId = new URLSearchParams(window.location.search).get("edit");
-
-if (editId) {
-  const merchantToEdit = merchants.find(m => m.id === editId);
-
-  if (merchantToEdit) {
-    openModal(merchantToEdit);
-  }
-}
+    if (editId) {
+      const merchantToEdit = merchants.find(m => m.id === editId);
+      if (merchantToEdit) openModal(merchantToEdit);
+    }
   }
 
   document.addEventListener("DOMContentLoaded", init);

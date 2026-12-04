@@ -1,85 +1,38 @@
 /* =========================================
-   PINNAPAY CHAT - ADMIN MONITORING
+   PINNAPAY CHAT (data from the backend)
+   - "group_main": company group
+   - "personal_<id>_<id>": direct messages
+   - admins can also read (not post in) other people's chats
+   New messages are fetched every few seconds.
 ========================================= */
 
-const CHAT_STORAGE_KEY = "pinnapay_chat_messages_v1";
-const CHAT_UNREAD_KEY = "pinnapay_chat_unread_v1";
+const chatApi = window.PinnaPayAPI;
+const POLL_MS = 5000;
 
 /* =========================================
-   DEMO USERS
-   Later connect with User Management
+   CURRENT USER
 ========================================= */
 
-const chatUsers = [
-    { id: "admin1", name: "Admin", role: "Admin" },
-    { id: "agent1", name: "Ali", role: "Agent" },
-    { id: "agent2", name: "Sara", role: "Agent" },
-    { id: "agent3", name: "Usman", role: "Agent" },
-    { id: "manager1", name: "Manager", role: "Manager" }
-];
+const session = chatApi.getSession() || {};
 
-/* =========================================
-   CURRENT SESSION
-========================================= */
+const currentUser = {
+    id: session.id,
+    name: session.name || "Me",
+    role: session.roleName || "User"
+};
 
-const session = JSON.parse(
-    localStorage.getItem("pinnapay_demo_session") || "null"
-);
+const isAdmin = String(session.role || "").toLowerCase() === "admin";
 
-function resolveCurrentUser() {
-
-    if (!session) return chatUsers[0];
-
-    const sessionName =
-        session.name ||
-        session.username ||
-        session.fullName ||
-        session.email ||
-        "";
-
-    const sessionRole = String(session.role || "").toLowerCase();
-
-    // Identify role
-    if (sessionRole === "admin") {
-        return chatUsers.find(u => u.role === "Admin");
-    }
-
-    if (sessionRole === "manager") {
-        return chatUsers.find(u => u.role === "Manager");
-    }
-
-    // Identify existing demo user by name
-    const matchingUser = chatUsers.find(
-        u => u.name.toLowerCase() === String(sessionName).toLowerCase()
-    );
-
-    if (matchingUser) return matchingUser;
-
-    // Fallback for agent session
-    return {
-        id: session.id || session.userId || "agent1",
-        name: sessionName || "Agent",
-        role: session.role || "Agent"
-    };
-}
-
-const currentUser = resolveCurrentUser();
-
-const isAdmin = currentUser.role === "Admin";
+let chatUsers = [];          // [{ id, name, role }]
+let conversations = { group: null, direct: [], monitored: [] };
+let messages = {};           // chatId -> [{ id, senderId, senderName, text, timestamp }]
 
 let activeChatId = "group_main";
 let activeChatType = "group";
 
-let messages = JSON.parse(
-    localStorage.getItem(CHAT_STORAGE_KEY) || "{}"
-);
-
-let unreadMessages = JSON.parse(
-    localStorage.getItem(CHAT_UNREAD_KEY) || "{}"
-);
-
-document.getElementById("chatCurrentUserName").textContent =
-    currentUser.name;
+// (not every chat page has this element)
+const chatCurrentUserName = document.getElementById("chatCurrentUserName");
+if (chatCurrentUserName) chatCurrentUserName.textContent = currentUser.name;
 
 
 /* =========================================
@@ -99,16 +52,9 @@ function getUserById(id) {
 
     return chatUsers.find(user => user.id === id) || {
         id: id,
-        name: id,
+        name: "Former user",
         role: "User"
     };
-}
-
-function getOtherUserFromChatId(chatId) {
-
-    const ids = chatId.replace("personal_", "").split("_");
-
-    return ids.find(id => id !== currentUser.id);
 }
 
 function getChatParticipants(chatId) {
@@ -120,28 +66,40 @@ function getChatParticipants(chatId) {
 
 
 /* =========================================
-   STORAGE
+   DATA
 ========================================= */
 
-function saveMessages() {
-
-    localStorage.setItem(
-        CHAT_STORAGE_KEY,
-        JSON.stringify(messages)
-    );
+async function loadConversations() {
+    try {
+        conversations = await chatApi.get("/chat/conversations");
+    } catch (error) {
+        console.warn(chatApi.errorMessage(error));
+    }
 }
 
-function saveUnread() {
-
-    localStorage.setItem(
-        CHAT_UNREAD_KEY,
-        JSON.stringify(unreadMessages)
-    );
+async function loadMessages(chatId) {
+    try {
+        const res = await chatApi.get(`/chat/${encodeURIComponent(chatId)}/messages`, { limit: 200 });
+        messages[chatId] = res.data;
+    } catch (error) {
+        console.warn(chatApi.errorMessage(error));
+    }
 }
 
 function getChatMessages(chatId) {
 
     return messages[chatId] || [];
+}
+
+function getConversation(chatId) {
+    if (chatId === "group_main") return conversations.group;
+    return conversations.direct.find(c => c.chatId === chatId) ||
+        conversations.monitored.find(c => c.chatId === chatId) || null;
+}
+
+function unreadFor(chatId) {
+    const conv = getConversation(chatId);
+    return conv && conv.unread ? conv.unread : 0;
 }
 
 
@@ -179,9 +137,11 @@ function getDateLabel(timestamp) {
 
 function getLatestMessage(chatId) {
 
-    const list = getChatMessages(chatId);
+    const loaded = getChatMessages(chatId);
+    if (loaded.length) return loaded[loaded.length - 1];
 
-    return list.length ? list[list.length - 1] : null;
+    const conv = getConversation(chatId);
+    return conv ? conv.lastMessage : null;
 }
 
 function getLastMessageText(chatId) {
@@ -190,12 +150,10 @@ function getLastMessageText(chatId) {
 
     if (!lastMessage) return "Start a conversation";
 
-    const sender = getUserById(lastMessage.senderId);
-
     const prefix =
         lastMessage.senderId === currentUser.id
             ? "You: "
-            : sender.name + ": ";
+            : (lastMessage.senderName || getUserById(lastMessage.senderId).name) + ": ";
 
     return prefix + lastMessage.text;
 }
@@ -211,7 +169,7 @@ function getLastMessageTime(chatId) {
 
 function escapeHTML(text) {
 
-    return String(text)
+    return String(text ?? "")
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
@@ -223,52 +181,28 @@ function escapeHTML(text) {
 /* =========================================
    PERSONAL CHAT LIST
 
-   ADMIN:
-   All user-to-user conversations
-
-   AGENT:
-   Only personal conversations belonging
-   to the current user
+   Everyone: a chat with every other active user
+   ADMIN: also other people's chats (monitoring)
 ========================================= */
 
 function getAvailablePersonalChats() {
 
-    const users = chatUsers;
+    const own = conversations.direct.map(conv => ({
+        chatId: conv.chatId,
+        user1: currentUser,
+        user2: { id: conv.userId, name: conv.name, role: conv.role }
+    }));
 
-    if (isAdmin) {
+    if (!isAdmin) return own;
 
-        const result = [];
+    const monitored = conversations.monitored.map(conv => ({
+        chatId: conv.chatId,
+        user1: conv.users[0],
+        user2: conv.users[1],
+        monitored: true
+    }));
 
-        for (let i = 0; i < users.length; i++) {
-
-            for (let j = i + 1; j < users.length; j++) {
-
-                const user1 = users[i];
-                const user2 = users[j];
-
-                // Skip admin-admin chat
-                if (user1.role === "Admin" && user2.role === "Admin") {
-                    continue;
-                }
-
-                result.push({
-                    chatId: getPersonalChatId(user1.id, user2.id),
-                    user1: user1,
-                    user2: user2
-                });
-            }
-        }
-
-        return result;
-    }
-
-    return users
-        .filter(user => user.id !== currentUser.id)
-        .map(user => ({
-            chatId: getPersonalChatId(currentUser.id, user.id),
-            user1: currentUser,
-            user2: user
-        }));
+    return [...own, ...monitored];
 }
 
 
@@ -308,55 +242,28 @@ function renderPersonalChats(searchTerm = "") {
 
         const chatId = chat.chatId;
 
-        const unread = unreadMessages[chatId] || 0;
+        const unread = chat.monitored ? 0 : unreadFor(chatId);
 
         const activeClass =
             activeChatId === chatId ? "active" : "";
 
         const latest = getLatestMessage(chatId);
 
-        let chatTitle;
+        const chatTitle = chat.monitored
+            ? chat.user1.name + " ↔ " + chat.user2.name
+            : chat.user2.name;
 
-        if (isAdmin) {
-
-            chatTitle =
-                chat.user1.name + " ↔ " + chat.user2.name;
-
-        } else {
-
-            const otherUser =
-                chat.user1.id === currentUser.id
-                    ? chat.user2
-                    : chat.user1;
-
-            chatTitle = otherUser.name;
-        }
-
-        let avatarText;
-
-        if (isAdmin) {
-
-            avatarText = getInitials(
-                chat.user1.name + chat.user2.name
-            );
-
-        } else {
-
-            const otherUser =
-                chat.user1.id === currentUser.id
-                    ? chat.user2
-                    : chat.user1;
-
-            avatarText = getInitials(otherUser.name);
-        }
+        const avatarText = chat.monitored
+            ? getInitials(chat.user1.name + " " + chat.user2.name)
+            : getInitials(chat.user2.name);
 
         return `
             <div class="chat-list-item ${activeClass}"
-                 data-chat-id="${chatId}"
+                 data-chat-id="${escapeHTML(chatId)}"
                  data-chat-type="personal">
 
                 <div class="chat-avatar">
-                    ${avatarText}
+                    ${escapeHTML(avatarText)}
                 </div>
 
                 <div class="chat-list-info">
@@ -415,7 +322,7 @@ function renderGroupList() {
     document.getElementById("groupLastTime").textContent =
         getLastMessageTime("group_main");
 
-    const unread = unreadMessages["group_main"] || 0;
+    const unread = activeChatId === "group_main" ? 0 : unreadFor("group_main");
 
     document.getElementById("groupUnread").textContent =
         unread || "";
@@ -445,14 +352,13 @@ function attachChatListEvents() {
    OPEN CHAT
 ========================================= */
 
-function openChat(chatId, chatType) {
+async function openChat(chatId, chatType) {
 
     activeChatId = chatId;
     activeChatType = chatType;
 
-    unreadMessages[chatId] = 0;
-
-    saveUnread();
+    const conv = getConversation(chatId);
+    if (conv) conv.unread = 0;
 
     renderGroupList();
 
@@ -463,6 +369,9 @@ function openChat(chatId, chatType) {
     renderChatHeader();
     renderMessages();
     updateMonitoringBadge();
+
+    await loadMessages(chatId); // also marks it read on the server
+    if (activeChatId === chatId) renderMessages();
 }
 
 
@@ -494,10 +403,10 @@ function renderChatHeader() {
     const user1 = getUserById(participants[0]);
     const user2 = getUserById(participants[1]);
 
-    if (isAdmin) {
+    if (!participants.includes(currentUser.id)) {
 
         avatar.textContent = getInitials(
-            user1.name + user2.name
+            user1.name + " " + user2.name
         );
 
         name.textContent =
@@ -527,17 +436,24 @@ function renderChatHeader() {
    ADMIN MONITORING BADGE
 ========================================= */
 
+function isMonitoring() {
+    return activeChatType === "personal" &&
+        !getChatParticipants(activeChatId).includes(currentUser.id);
+}
+
 function updateMonitoringBadge() {
 
     const badge = document.getElementById("monitoringBadge");
 
-    if (isAdmin && activeChatType === "personal") {
+    badge.style.display = isAdmin && isMonitoring() ? "inline-block" : "none";
 
-        badge.style.display = "inline-block";
-
-    } else {
-
-        badge.style.display = "none";
+    // Monitoring is read-only.
+    const input = document.getElementById("chatMessageInput");
+    if (input) {
+        input.disabled = isMonitoring();
+        input.placeholder = isMonitoring()
+            ? "Read-only: you are monitoring this conversation"
+            : (input.dataset.placeholder || input.placeholder);
     }
 }
 
@@ -570,7 +486,7 @@ function renderMessages() {
 
         const mine = message.senderId === currentUser.id;
 
-        const sender = getUserById(message.senderId);
+        const senderName = message.senderName || getUserById(message.senderId).name;
 
         const messageDate = getDateLabel(message.timestamp);
 
@@ -593,13 +509,13 @@ function renderMessages() {
             <div class="chat-message ${mine ? "mine" : ""}">
 
                 <div class="chat-message-avatar">
-                    ${getInitials(sender.name)}
+                    ${escapeHTML(getInitials(senderName))}
                 </div>
 
                 <div class="message-content">
 
                     <span class="message-sender">
-                        ${mine ? "You" : escapeHTML(sender.name)}
+                        ${mine ? "You" : escapeHTML(senderName)}
                     </span>
 
                     <div class="message-bubble">
@@ -626,7 +542,7 @@ function renderMessages() {
 ========================================= */
 
 document.getElementById("chatMessageForm")
-    .addEventListener("submit", function(e) {
+    .addEventListener("submit", async function(e) {
 
         e.preventDefault();
 
@@ -634,31 +550,25 @@ document.getElementById("chatMessageForm")
 
         const text = input.value.trim();
 
-        if (!text) return;
-
-        const message = {
-            id: Date.now().toString(),
-            senderId: currentUser.id,
-            text: text,
-            timestamp: Date.now()
-        };
-
-        if (!messages[activeChatId]) {
-            messages[activeChatId] = [];
-        }
-
-        messages[activeChatId].push(message);
-
-        saveMessages();
+        if (!text || isMonitoring()) return;
 
         input.value = "";
 
-        renderMessages();
-        renderGroupList();
+        try {
+            const res = await chatApi.post(`/chat/${encodeURIComponent(activeChatId)}/messages`, { text });
 
-        renderPersonalChats(
-            document.getElementById("chatSearch").value
-        );
+            messages[activeChatId] = [...getChatMessages(activeChatId), res.data];
+
+            renderMessages();
+            renderGroupList();
+
+            renderPersonalChats(
+                document.getElementById("chatSearch").value
+            );
+        } catch (error) {
+            input.value = text;
+            alert(chatApi.errorMessage(error));
+        }
     });
 
 
@@ -675,10 +585,38 @@ document.getElementById("chatSearch")
 
 
 /* =========================================
+   POLLING
+========================================= */
+
+async function poll() {
+    if (document.hidden) return;
+    await loadConversations();
+    await loadMessages(activeChatId);
+    renderGroupList();
+    renderPersonalChats(document.getElementById("chatSearch").value.trim());
+    renderMessages();
+}
+
+
+/* =========================================
    INITIALIZATION
 ========================================= */
 
-function initializeChat() {
+async function initializeChat() {
+
+    const input = document.getElementById("chatMessageInput");
+    if (input) input.dataset.placeholder = input.placeholder;
+
+    document.getElementById("logoutButton")
+        ?.addEventListener("click", () => chatApi.logout());
+
+    try {
+        chatUsers = await chatApi.lookupUsers();
+    } catch {
+        chatUsers = [];
+    }
+    await loadConversations();
+    await loadMessages(activeChatId);
 
     renderGroupList();
     renderPersonalChats();
@@ -687,6 +625,8 @@ function initializeChat() {
     updateMonitoringBadge();
 
     attachChatListEvents();
+
+    setInterval(poll, POLL_MS);
 }
 
 initializeChat();

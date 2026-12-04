@@ -1,13 +1,13 @@
-/* PINNAPAY CRM - POS DEVICES MODULE */
+/* PINNAPAY CRM - POS DEVICES MODULE (data from the backend) */
 
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "pinnapay_pos_devices_v1";
-  const MERCHANTS_KEY = "pinnapay_merchants_v1";
+  const api = window.PinnaPayAPI;
   let currentAllocations = [];
   const $ = id => document.getElementById(id);
 
+  // Fallback pictures for the catalog models that have no uploaded photo
   const DEVICE_IMAGES = {
     "Clover Flex": "../../assets/Clover-Flex.png",
     "Clover Duo Station": "../../assets/Clover-Duostation.png",
@@ -17,100 +17,47 @@
     "Clover Kiosk": "../../assets/Clover-Kiosk.png"
   };
 
-  const sampleDevices = [
-    {
-      id: "d001",
-      name: "Clover Flex",
-      type: "Handheld POS",
-      model: "Flex",
-      description: "Portable payment terminal designed for counter, table-side and on-the-go transactions.",
-      status: "Active",
-      created: "2026-11-25"
-    },
-    {
-      id: "d002",
-      name: "Clover Duo Station",
-      type: "Countertop POS",
-      model: "Duo",
-      description: "Dual-screen point-of-sale system designed for merchant and customer interaction.",
-      status: "Active",
-      created: "2026-11-25"
-    },
-    {
-      id: "d003",
-      name: "Clover Solo Station",
-      type: "Countertop POS",
-      model: "Solo",
-      description: "Countertop POS solution for managing sales and accepting payments.",
-      status: "Active",
-      created: "2026-11-25"
-    },
-    {
-      id: "d004",
-      name: "Clover Mini",
-      type: "Countertop POS",
-      model: "Mini",
-      description: "Compact POS terminal for payment acceptance and business operations.",
-      status: "Active",
-      created: "2026-11-25"
-    },
-    {
-      id: "d005",
-      name: "Clover Pocket",
-      type: "Mobile POS",
-      model: "Pocket",
-      description: "Compact mobile payment device for merchants who need portability.",
-      status: "Active",
-      created: "2026-11-25"
-    },
-    {
-      id: "d006",
-      name: "Clover Kiosk",
-      type: "Self-Service Kiosk",
-      model: "Kiosk",
-      description: "Self-service ordering and payment station for customer-facing businesses.",
-      status: "Active",
-      created: "2026-11-25"
-    }
-  ];
-
-  let devices = loadDevices();
+  let devices = [];
+  let merchants = [];
   let editingDeviceId = null;
   let selectedImageData = "";
   let removeImageRequested = false;
   let toastTimer;
 
-  function loadDevices() {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
+  async function loadDevices() {
+    const res = await api.get("/devices");
+    return res.data;
+  }
 
-      if (saved !== null) {
-        return JSON.parse(saved);
+  // Merchants this user can see (for the allocation dropdown)
+  async function loadMerchants() {
+    try {
+      const all = [];
+      let page = 1;
+      for (;;) {
+        const res = await api.get("/merchants", { page, pageSize: 200 });
+        all.push(...res.data);
+        if (all.length >= res.total || res.data.length === 0) break;
+        page += 1;
       }
-
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(sampleDevices));
-      return sampleDevices;
-    } catch (error) {
-      console.error("Device loading error:", error);
-      return sampleDevices;
-    }
-  }
-
-  function saveDevices() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(devices));
-  }
-
-  function loadMerchants() {
-    try {
-      return JSON.parse(localStorage.getItem(MERCHANTS_KEY)) || [];
+      return all;
     } catch {
       return [];
     }
   }
 
-  function merchantName(id) {
-    const merchant = loadMerchants().find(item => item.id === id);
-    return merchant ? merchant.business : "Unknown merchant";
+  async function reload() {
+    try {
+      devices = await loadDevices();
+    } catch (error) {
+      notify(api.errorMessage(error));
+    }
+    render();
+  }
+
+  function merchantName(id, fallback) {
+    const merchant = merchants.find(item => item.id === id);
+    return merchant ? merchant.business : (fallback || "Unknown merchant");
   }
 
   function renderAllocationEditor() {
@@ -118,8 +65,6 @@
     const list = $("deviceAllocationsList");
 
     if (!select || !list) return;
-
-    const merchants = loadMerchants();
 
     select.innerHTML =
       '<option value="">Select merchant</option>' +
@@ -131,7 +76,7 @@
       ? currentAllocations.map(a => `
         <div class="device-allocation-row">
           <span>
-            <strong>${escapeHTML(merchantName(a.merchantId))}</strong>
+            <strong>${escapeHTML(merchantName(a.merchantId, a.merchant))}</strong>
             <small>${a.quantity} unit${a.quantity === 1 ? "" : "s"}</small>
           </span>
           <button type="button" data-remove-allocation="${escapeHTML(a.merchantId)}">Remove</button>
@@ -179,8 +124,7 @@
   }
 
   function getDeviceImage(device) {
-    if (device.imageRemoved) return "";
-    return device.imageData || DEVICE_IMAGES[device.name] || "";
+    return device.imageUrl ? api.assetUrl(device.imageUrl) : (DEVICE_IMAGES[device.name] || "");
   }
 
   function notify(message) {
@@ -256,7 +200,7 @@
                 image
                   ? `<div class="device-image-wrap">
                        <img class="device-image"
-                            src="${image}"
+                            src="${escapeHTML(image)}"
                             alt="${escapeHTML(device.name)}">
                      </div>`
                   : `<div class="device-avatar">▣</div>`
@@ -268,7 +212,7 @@
                     ${escapeHTML(device.name)}
                   </a>
                 </strong>
-                <small>${escapeHTML(device.id)}</small>
+                <small>${escapeHTML(device.id.slice(0, 8).toUpperCase())}</small>
               </div>
             </div>
           </td>
@@ -286,14 +230,14 @@
             ${
               (device.allocations || []).length
                 ? (device.allocations || []).map(a =>
-                    `${escapeHTML(merchantName(a.merchantId))} (${a.quantity})`
+                    `${escapeHTML(merchantName(a.merchantId, a.merchant))} (${a.quantity})`
                   ).join("<br>")
                 : '<span class="allocation-unassigned">Unassigned</span>'
             }
           </td>
 
           <td>
-            <span class="device-status device-status-${escapeHTML(device.status.toLowerCase())}">
+            <span class="device-status device-status-${escapeHTML(String(device.status).toLowerCase())}">
               ${escapeHTML(device.status)}
             </span>
           </td>
@@ -315,9 +259,13 @@
     $("deviceForm").reset();
 
     editingDeviceId = device ? device.id : null;
-    selectedImageData = device?.imageData || "";
+    selectedImageData = "";
     removeImageRequested = false;
-    currentAllocations = (device?.allocations || []).map(a => ({ ...a }));
+    currentAllocations = (device?.allocations || []).map(a => ({
+      merchantId: a.merchantId,
+      merchant: a.merchant,
+      quantity: a.quantity
+    }));
 
     $("deviceModalTitle").textContent =
       device ? "Edit Device" : "Add New Device";
@@ -333,9 +281,7 @@
       $("deviceDescription").value = device.description || "";
     }
 
-    const existingImage = device ? getDeviceImage(device) : "";
-
-    updateImagePreview(existingImage || selectedImageData);
+    updateImagePreview(device ? getDeviceImage(device) : "");
     renderAllocationEditor();
 
     $("deviceModalOverlay").hidden = false;
@@ -353,15 +299,15 @@
     updateImagePreview("");
   }
 
-  function saveDevice(event) {
+  async function saveDevice(event) {
     event.preventDefault();
 
     const formData = new FormData($("deviceForm"));
     const data = Object.fromEntries(formData.entries());
+    delete data.image; // the file input; the picture is sent as imageData
 
     const duplicate = devices.find(device =>
-      device.name.trim().toLowerCase() ===
-        data.name.trim().toLowerCase() &&
+      device.name.trim().toLowerCase() === String(data.name || "").trim().toLowerCase() &&
       device.id !== editingDeviceId
     );
 
@@ -370,87 +316,33 @@
       return;
     }
 
-    const file = $("deviceImage").files[0];
+    const body = {
+      name: data.name,
+      type: data.type,
+      model: data.model,
+      status: data.status,
+      description: data.description,
+      allocations: currentAllocations.map(a => ({ merchantId: a.merchantId, quantity: a.quantity }))
+    };
+    if (selectedImageData) body.imageData = selectedImageData;
+    else if (editingDeviceId && removeImageRequested) body.removeImage = true;
 
-    const saveRecord = (imageData, removeImage = false) => {
+    try {
       if (editingDeviceId) {
-        devices = devices.map(device =>
-          device.id === editingDeviceId
-            ? {
-                ...device,
-                ...data,
-                allocations: currentAllocations.map(a => ({ ...a })),
-                imageData: removeImage
-                  ? ""
-                  : imageData === null
-                    ? device.imageData || ""
-                    : imageData,
-                imageRemoved: removeImage
-                  ? true
-                  : imageData !== null
-                    ? false
-                    : !!device.imageRemoved,
-                updated: new Date().toISOString()
-              }
-            : device
-        );
-
+        await api.patch(`/devices/${encodeURIComponent(editingDeviceId)}`, body);
         notify("Device updated successfully.");
       } else {
-        devices.unshift({
-          id: "d" + Date.now(),
-          ...data,
-          allocations: currentAllocations.map(a => ({ ...a })),
-          imageData: imageData || "",
-          imageRemoved: false,
-          created: new Date().toISOString().slice(0, 10),
-          notes: []
-        });
-
+        await api.post("/devices", body);
         notify("Device added successfully.");
       }
-
-      try {
-        saveDevices();
-        render();
-        closeModal();
-      } catch (error) {
-        console.error(error);
-        notify("Storage limit reached. Try a smaller image.");
-      }
-    };
-
-    if (file) {
-      if (!file.type.startsWith("image/")) {
-        notify("Please select a valid image.");
-        return;
-      }
-
-      if (file.size > 2 * 1024 * 1024) {
-        notify("Please upload an image smaller than 2MB.");
-        return;
-      }
-
-      const reader = new FileReader();
-
-      reader.onload = () => {
-        selectedImageData = reader.result;
-        removeImageRequested = false;
-        saveRecord(selectedImageData);
-      };
-
-      reader.onerror = () => notify("Unable to read image.");
-
-      reader.readAsDataURL(file);
-    } else {
-      saveRecord(
-        editingDeviceId ? null : "",
-        editingDeviceId && removeImageRequested
-      );
+      closeModal();
+      await reload();
+    } catch (error) {
+      notify(api.errorMessage(error));
     }
   }
 
-  function handleTableActions(event) {
+  async function handleTableActions(event) {
     const editButton = event.target.closest("[data-edit]");
     const deleteButton = event.target.closest("[data-delete]");
 
@@ -463,15 +355,19 @@
       const device = devices.find(item => item.id === deleteButton.dataset.delete);
 
       if (device && confirm(`Delete ${device.name} from the device catalogue?`)) {
-        devices = devices.filter(item => item.id !== device.id);
-        saveDevices();
-        render();
-        notify("Device deleted successfully.");
+        try {
+          await api.del(`/devices/${encodeURIComponent(device.id)}`);
+          devices = devices.filter(item => item.id !== device.id);
+          render();
+          notify("Device deleted successfully.");
+        } catch (error) {
+          notify(api.errorMessage(error));
+        }
       }
     }
   }
 
-  function init() {
+  async function init() {
     $("addDeviceButton").addEventListener("click", () => openModal());
 
     $("closeDeviceModal").addEventListener("click", closeModal);
@@ -548,25 +444,19 @@
       render();
     });
 
-    const editId = new URLSearchParams(window.location.search).get("edit");
+    const logoutButton = $("logoutButton");
+    if (logoutButton) logoutButton.addEventListener("click", () => api.logout());
 
+    render();
+    [merchants] = await Promise.all([loadMerchants(), reload()]);
+    render();
+
+    const editId = new URLSearchParams(window.location.search).get("edit");
     if (editId) {
       const device = devices.find(item => item.id === editId);
       if (device) openModal(device);
-
       window.history.replaceState({}, "", "pos-devices.html");
     }
-
-    const logoutButton = $("logoutButton");
-
-    if (logoutButton) {
-      logoutButton.addEventListener("click", () => {
-        localStorage.removeItem("pinnapay_demo_session");
-        window.location.href = "../login.html";
-      });
-    }
-
-    render();
   }
 
   document.addEventListener("DOMContentLoaded", init);

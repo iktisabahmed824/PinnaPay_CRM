@@ -1,11 +1,47 @@
 
-/* PINNAPAY TARGETS & PERFORMANCE */
+/* PINNAPAY TARGETS & PERFORMANCE (data from the backend) */
 
-const TARGETS_STORAGE_KEY = "pinnapay_targets_v1";
+const targetsApi = window.PinnaPayAPI;
 
-let targetsData = JSON.parse(
-    localStorage.getItem(TARGETS_STORAGE_KEY) || "[]"
-);
+// Same record shape as before: employeeName, employeeId, month, leadsTarget...
+let targetsData = [];
+let targetEmployees = [];
+
+async function loadTargetsData() {
+    try {
+        targetsData = (await targetsApi.get("/targets")).data;
+    } catch (error) {
+        showTargetToast(targetsApi.errorMessage(error));
+    }
+}
+
+// Employee name box keeps its look; suggestions + auto-filled Employee ID.
+async function setupTargetEmployees() {
+    try {
+        targetEmployees = await targetsApi.lookupUsers();
+    } catch {
+        targetEmployees = [];
+    }
+    const input = document.getElementById("targetEmployeeName");
+    if (!input) return;
+    let list = document.getElementById("targetEmployeeList");
+    if (!list) {
+        list = document.createElement("datalist");
+        list.id = "targetEmployeeList";
+        document.body.appendChild(list);
+    }
+    list.innerHTML = targetEmployees
+        .filter(u => u.role !== "Admin")
+        .map(u => `<option value="${escapeHTML(u.name)}"></option>`)
+        .join("");
+    input.setAttribute("list", "targetEmployeeList");
+    input.setAttribute("autocomplete", "off");
+    input.addEventListener("change", () => {
+        const match = targetEmployees.find(u => u.name.toLowerCase() === input.value.trim().toLowerCase());
+        const idInput = document.getElementById("targetEmployeeId");
+        if (match && match.employeeCode && idInput && !idInput.value) idInput.value = match.employeeCode;
+    });
+}
 
 let editingTargetId = null;
 
@@ -83,12 +119,8 @@ function getLocalMonth() {
     ].join("-");
 }
 
-function saveTargetsData() {
-    localStorage.setItem(
-        TARGETS_STORAGE_KEY,
-        JSON.stringify(targetsData)
-    );
-}
+// Kept for older callers: the backend saves immediately.
+function saveTargetsData() {}
 
 function escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, char => {
@@ -264,7 +296,7 @@ targetModalOverlay.addEventListener("click", event => {
 
 /* FORM SUBMISSION */
 
-targetForm.addEventListener("submit", event => {
+targetForm.addEventListener("submit", async event => {
     event.preventDefault();
 
     const employeeName = targetEmployeeName.value.trim();
@@ -299,11 +331,21 @@ targetForm.addEventListener("submit", event => {
         return;
     }
 
-    const record = {
-        id: editingTargetId || Date.now().toString(),
+    // Employee ID (code) wins; otherwise match the typed name to a user.
+    let who = null;
+    if (employeeId) {
+        who = { employeeId };
+    } else {
+        const match = targetEmployees.find(u => u.name.toLowerCase() === employeeName.toLowerCase());
+        if (match) who = { userId: match.id };
+    }
+    if (!who) {
+        showTargetToast(`No employee named "${employeeName}". Pick one from the suggestions or enter the Employee ID.`);
+        return;
+    }
 
-        employeeName,
-        employeeId,
+    const record = {
+        ...who,
         month,
 
         leadsTarget: Number(targetLeads.value || 0),
@@ -318,29 +360,23 @@ targetForm.addEventListener("submit", event => {
         salesValueTarget: Number(targetSalesValue.value || 0),
         salesValueAchieved: Number(achievedSalesValue.value || 0),
 
-        remarks: targetRemarks.value.trim(),
-
-        updatedAt: new Date().toISOString()
+        remarks: targetRemarks.value.trim()
     };
 
-    if (editingTargetId) {
-        const index = targetsData.findIndex(
-            item => item.id === editingTargetId
-        );
-
-        if (index !== -1) {
-            targetsData[index] = record;
+    try {
+        if (editingTargetId) {
+            await targetsApi.patch(`/targets/${encodeURIComponent(editingTargetId)}`, record);
+            showTargetToast("Target updated successfully.");
+        } else {
+            await targetsApi.post("/targets", record);
+            showTargetToast("Target assigned successfully.");
         }
-
-        showTargetToast("Target updated successfully.");
-    } else {
-        targetsData.push(record);
-        showTargetToast("Target assigned successfully.");
+        closeTargetModal();
+        await loadTargetsData();
+        renderTargets();
+    } catch (error) {
+        showTargetToast(targetsApi.errorMessage(error));
     }
-
-    saveTargetsData();
-    closeTargetModal();
-    renderTargets();
 });
 
 /* TABLE ACTIONS */
@@ -353,7 +389,7 @@ function editTarget(id) {
     }
 }
 
-function deleteTarget(id) {
+async function deleteTarget(id) {
     const record = targetsData.find(item => item.id === id);
 
     if (!record) return;
@@ -364,12 +400,14 @@ function deleteTarget(id) {
 
     if (!confirmed) return;
 
-    targetsData = targetsData.filter(item => item.id !== id);
-
-    saveTargetsData();
-    renderTargets();
-
-    showTargetToast("Target deleted successfully.");
+    try {
+        await targetsApi.del(`/targets/${encodeURIComponent(id)}`);
+        targetsData = targetsData.filter(item => item.id !== id);
+        renderTargets();
+        showTargetToast("Target deleted successfully.");
+    } catch (error) {
+        showTargetToast(targetsApi.errorMessage(error));
+    }
 }
 
 /* TABLE RENDERING */
@@ -635,4 +673,9 @@ document.getElementById("clearTargetFilters")
 targetMonthFilter.value = getLocalMonth();
 targetFormMonth.value = getLocalMonth();
 
+document.getElementById("logoutButton")
+    ?.addEventListener("click", () => targetsApi.logout());
+
 renderTargets();
+setupTargetEmployees();
+loadTargetsData().then(renderTargets);

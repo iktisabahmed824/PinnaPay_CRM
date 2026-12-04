@@ -1,10 +1,10 @@
 
-/* PINNAPAY CRM - DEVICE DETAILS */
+/* PINNAPAY CRM - DEVICE DETAILS (data from the backend) */
 
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "pinnapay_pos_devices_v1";
+  const api = window.PinnaPayAPI;
   const $ = id => document.getElementById(id);
 
   const DEVICE_IMAGES = {
@@ -16,7 +16,7 @@
     "Clover Kiosk": "../../assets/Clover-Kiosk.png"
   };
 
-  let devices = [];
+  let device = null;
 
   function escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -28,10 +28,9 @@
     })[char]);
   }
 
- function getImage(device) {
-  if (device.imageRemoved) return "";
-  return device.imageData || DEVICE_IMAGES[device.name] || "";
-}
+  function getImage(item) {
+    return item.imageUrl ? api.assetUrl(item.imageUrl) : (DEVICE_IMAGES[item.name] || "");
+  }
 
   function notify(message) {
     const toast = $("detailsToast");
@@ -41,9 +40,16 @@
     setTimeout(() => toast.classList.remove("show"), 2500);
   }
 
-  function render() {
+  async function load() {
     const id = new URLSearchParams(window.location.search).get("id");
-    const device = devices.find(item => item.id === id);
+    try {
+      device = (await api.get(`/devices/${encodeURIComponent(id || "")}`)).data;
+    } catch {
+      device = null;
+    }
+  }
+
+  function render() {
     const container = $("deviceDetailsContent");
 
     if (!device) {
@@ -64,7 +70,7 @@
         <div class="device-profile-image">
           ${
             image
-              ? `<img src="${image}" alt="${escapeHTML(device.name)}">`
+              ? `<img src="${escapeHTML(image)}" alt="${escapeHTML(device.name)}">`
               : `<div class="device-profile-placeholder">▣</div>`
           }
         </div>
@@ -73,11 +79,11 @@
           <div class="eyebrow">POS DEVICE PROFILE</div>
           <h2>${escapeHTML(device.name)}</h2>
           <div class="device-profile-meta">
-            <span class="device-status device-status-${escapeHTML(device.status.toLowerCase())}">
+            <span class="device-status device-status-${escapeHTML(String(device.status).toLowerCase())}">
               ${escapeHTML(device.status)}
             </span>
             <span style="color:#929baa;font-size:11px">
-              Device ID: ${escapeHTML(device.id)}
+              Device ID: ${escapeHTML(device.id.slice(0, 8).toUpperCase())}
             </span>
           </div>
           <p>${escapeHTML(device.description || "No description available.")}</p>
@@ -127,11 +133,11 @@
       </div>
     `;
 
-    renderNotes(device);
-    $("deviceNoteForm").addEventListener("submit", event => addNote(event, device));
+    renderNotes();
+    $("deviceNoteForm").addEventListener("submit", addNote);
   }
 
-  function renderNotes(device) {
+  function renderNotes() {
     const notes = device.notes || [];
     const container = $("deviceNotesList");
 
@@ -140,15 +146,16 @@
       return;
     }
 
-    container.innerHTML = [...notes].reverse().map(note => `
+    // newest first (the API already returns them that way)
+    container.innerHTML = notes.map(note => `
       <div class="device-note">
         <p>${escapeHTML(note.text)}</p>
-        <small>${escapeHTML(note.date)}</small>
+        <small>${escapeHTML(new Date(note.date).toLocaleString())}${note.by ? " · " + escapeHTML(note.by) : ""}</small>
       </div>
     `).join("");
   }
 
-  function addNote(event, device) {
+  async function addNote(event) {
     event.preventDefault();
 
     const input = $("deviceNoteInput");
@@ -159,39 +166,22 @@
       return;
     }
 
-    device.notes = device.notes || [];
-
-    device.notes.push({
-      text,
-      date: new Date().toLocaleString()
-    });
-
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(devices));
+      await api.post(`/devices/${encodeURIComponent(device.id)}/notes`, { text });
+      await load();
       render();
       notify("Note added successfully.");
     } catch (error) {
-      console.error(error);
-      notify("Unable to save note. Storage may be full.");
+      notify(api.errorMessage(error));
     }
   }
 
-  function init() {
-    try {
-      devices = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-    } catch (error) {
-      devices = [];
-    }
-
-    render();
-
+  async function init() {
     const logoutButton = $("logoutButton");
-    if (logoutButton) {
-      logoutButton.addEventListener("click", () => {
-        localStorage.removeItem("pinnapay_demo_session");
-        window.location.href = "../login.html";
-      });
-    }
+    if (logoutButton) logoutButton.addEventListener("click", () => api.logout());
+
+    await load();
+    render();
   }
 
   document.addEventListener("DOMContentLoaded", init);

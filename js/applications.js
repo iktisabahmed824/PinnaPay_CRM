@@ -1,6 +1,6 @@
-/* PINNAPAY CRM APPLICATIONS MODULE */
+/* PINNAPAY CRM APPLICATIONS MODULE (data from the backend) */
 (() => {
-  const KEY = 'pinnapay_applications_v1';
+  const api = window.PinnaPayAPI;
   const $ = id => document.getElementById(id);
 
   const statusClass = s => ({
@@ -13,16 +13,15 @@
     Activated: 'activated'
   }[s] || 'draft');
 
-  let records = JSON.parse(localStorage.getItem(KEY) || '[]');
+  let records = [];
+  let agents = [];
   let editing = null;
-
-  const save = () => localStorage.setItem(KEY, JSON.stringify(records));
 
   const toast = msg => {
     const t = $('applicationToast');
     t.textContent = msg;
     t.classList.add('show');
-    setTimeout(() => t.classList.remove('show'), 2400);
+    setTimeout(() => t.classList.remove('show'), 2800);
   };
 
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
@@ -35,13 +34,60 @@
 
   const today = () => new Date().toISOString().slice(0, 10);
 
+  async function load() {
+    const all = [];
+    let page = 1;
+    for (;;) {
+      const res = await api.get('/applications', { page, pageSize: 200 });
+      all.push(...res.data);
+      if (all.length >= res.total || res.data.length === 0) break;
+      page += 1;
+    }
+    records = all;
+  }
+
+  async function reload() {
+    try {
+      await load();
+    } catch (error) {
+      toast(api.errorMessage(error));
+    }
+    render();
+  }
+
+  // Text boxes stay as they are; suggestions come from real users/devices.
+  function addSuggestions(inputId, listId, values) {
+    const input = $(inputId);
+    if (!input) return;
+    let list = $(listId);
+    if (!list) {
+      list = document.createElement('datalist');
+      list.id = listId;
+      document.body.appendChild(list);
+    }
+    list.innerHTML = values.map(v => `<option value="${esc(v)}"></option>`).join('');
+    input.setAttribute('list', listId);
+    input.setAttribute('autocomplete', 'off');
+  }
+
+  async function setupSuggestions() {
+    try {
+      agents = (await api.lookupUsers()).filter(u => u.role === 'Agent' || u.role === 'Manager');
+      addSuggestions('appAgent', 'appAgentList', agents.map(a => a.name));
+    } catch { /* no suggestions */ }
+    try {
+      const devices = (await api.get('/devices', { status: 'Active' })).data;
+      addSuggestions('appDevice', 'appDeviceList', devices.map(d => d.name));
+    } catch { /* no suggestions */ }
+  }
+
   function render() {
     const search = ($('applicationSearch').value || '').toLowerCase().trim();
     const status = $('applicationStatusFilter').value;
     const category = $('applicationCategoryFilter').value;
 
     const filtered = records.filter(r =>
-      (!search || [r.id, r.business, r.owner, r.agent, r.phone, r.device]
+      (!search || [r.code, r.business, r.owner, r.agent, r.phone, r.device]
         .some(v => String(v || '').toLowerCase().includes(search))) &&
       (!status || r.status === status) &&
       (!category || r.category === category)
@@ -66,7 +112,7 @@
 
     $('applicationsTableBody').innerHTML = filtered.map(r => `
       <tr>
-        <td><strong>${esc(r.id)}</strong></td>
+        <td><strong>${esc(r.code)}</strong></td>
 
         <td>
           <div class="application-business">
@@ -108,13 +154,17 @@
     $('applicationModalTitle').textContent =
       r ? 'Edit Application' : 'Add New Application';
 
+    const idField = $('appId');
+    if (idField) idField.readOnly = !!r; // the Application ID is fixed once created
+
     if (r) {
       const f = $('applicationForm');
+      const values = { ...r, applicationId: r.code };
 
-      for (const [k, v] of Object.entries(r)) {
+      for (const [k, v] of Object.entries(values)) {
         const el = f.elements[k];
 
-        if (el && el.type !== 'checkbox') {
+        if (el && el.type !== 'checkbox' && el.type !== undefined) {
           el.value = v ?? '';
         }
       }
@@ -147,7 +197,7 @@
     }
   });
 
-  $('applicationForm').addEventListener('submit', e => {
+  $('applicationForm').addEventListener('submit', async e => {
     e.preventDefault();
 
     const f = e.target;
@@ -156,31 +206,39 @@
     data.documents = [...f.querySelectorAll('[name="documents"]:checked')]
       .map(c => c.value);
 
-    data.id = (data.applicationId || '').trim() ||
-      editing ||
-      `APP-${Date.now().toString().slice(-7)}`;
-
+    const code = (data.applicationId || '').trim();
     delete data.applicationId;
+    if (!editing && code) data.code = code;
 
-    data.quantity = Number(data.quantity || 1);
-
-    const idx = records.findIndex(r => r.id === editing);
-
-    if (idx >= 0) {
-      records[idx] = { ...records[idx], ...data };
-      toast('Application updated');
-    } else {
-      records.unshift({
-        ...data,
-        createdAt: new Date().toISOString()
-      });
-
-      toast('Application saved');
+    // agent name -> user id
+    const agentName = String(data.agent || '').trim();
+    delete data.agent;
+    if (agentName) {
+      const agent = agents.find(a => a.name.toLowerCase() === agentName.toLowerCase());
+      if (!agent) {
+        toast(`No active agent named "${agentName}".`);
+        return;
+      }
+      data.agentId = agent.id;
+    } else if (editing) {
+      data.agentId = null;
     }
 
-    save();
-    render();
-    closeModal();
+    if (!data.quantity) data.quantity = 1;
+
+    try {
+      if (editing) {
+        await api.patch(`/applications/${encodeURIComponent(editing)}`, data);
+        toast('Application updated');
+      } else {
+        await api.post('/applications', data);
+        toast('Application saved');
+      }
+      closeModal();
+      await reload();
+    } catch (error) {
+      toast(api.errorMessage(error));
+    }
   });
 
   $('applicationSearch').addEventListener('input', render);
@@ -196,7 +254,7 @@
     render();
   });
 
-  $('applicationsTableBody').addEventListener('click', e => {
+  $('applicationsTableBody').addEventListener('click', async e => {
     const v = e.target.dataset.view;
     const ed = e.target.dataset.edit;
     const del = e.target.dataset.delete;
@@ -207,10 +265,14 @@
     } else if (ed) {
       openModal(records.find(r => r.id === ed));
     } else if (del && confirm('Delete this application? This cannot be undone.')) {
-      records = records.filter(r => r.id !== del);
-      save();
-      render();
-      toast('Application deleted');
+      try {
+        await api.del(`/applications/${encodeURIComponent(del)}`);
+        records = records.filter(r => r.id !== del);
+        render();
+        toast('Application deleted');
+      } catch (error) {
+        toast(api.errorMessage(error));
+      }
     }
   });
 
@@ -221,15 +283,20 @@
     });
   });
 
+  const logout = $('logoutButton');
+  if (logout) logout.addEventListener('click', () => api.logout());
+
   render();
 
-  const pendingEdit = sessionStorage.getItem("pinnapay_application_edit_id");
+  Promise.all([reload(), setupSuggestions()]).then(() => {
+    const pendingEdit = sessionStorage.getItem('pinnapay_application_edit_id');
 
-  if (pendingEdit) {
-    sessionStorage.removeItem("pinnapay_application_edit_id");
+    if (pendingEdit) {
+      sessionStorage.removeItem('pinnapay_application_edit_id');
 
-    const target = records.find(r => r.id === pendingEdit);
+      const target = records.find(r => r.id === pendingEdit);
 
-    if (target) openModal(target);
-  }
+      if (target) openModal(target);
+    }
+  });
 })();

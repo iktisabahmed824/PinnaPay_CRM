@@ -1,53 +1,18 @@
 
-/* PINNAPAY CRM - MANAGER MERCHANTS MODULE */
+/* PINNAPAY CRM - MANAGER MERCHANTS MODULE (data from the backend)
+   The backend only returns merchants of the manager and their team. */
 
 (() => {
   "use strict";
 
-  const MERCHANTS_KEY = "pinnapay_merchants_v1";
-  const USERS_KEY = "pinnapay_users_v1";
-  const SESSION_KEY = "pinnapay_demo_session";
-
+  const api = window.PinnaPayAPI;
   const $ = id => document.getElementById(id);
 
-  let allMerchants = [];
   let teamMerchants = [];
   let assignedAgents = [];
-  let manager = null;
   let session = null;
   let editingMerchantId = null;
   let toastTimer = null;
-
-  function readJSON(key, fallback) {
-    try {
-      const value = localStorage.getItem(key);
-      return value === null ? fallback : JSON.parse(value);
-    } catch (error) {
-      console.error(`Could not read ${key}:`, error);
-      return fallback;
-    }
-  }
-
-  function getRole() {
-    return String(session?.role || session?.roleName || "").toLowerCase();
-  }
-
-  function getUserId(user) {
-    return String(user?.id || user?.userId || "");
-  }
-
-  function getUserName(user) {
-    return String(user?.name || user?.fullName || user?.username || "").trim();
-  }
-
-  function getUserEmail(user) {
-    return String(user?.email || "").trim().toLowerCase();
-  }
-
-  function isActiveAgent(user) {
-    const status = String(user?.status || "Active").toLowerCase();
-    return user?.role?.toLowerCase() === "agent" && status === "active";
-  }
 
   function hasPermission(action) {
     const permissions = window.PinnaPayPermissions;
@@ -79,64 +44,37 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       toast.classList.remove("show");
-    }, 2600);
+    }, 2800);
   }
 
-  function findManager(users) {
-    const sessionId = String(session?.userId || session?.id || "");
-    const sessionEmail = String(session?.email || "").toLowerCase();
-
-    return users.find(user => {
-      const idMatch = sessionId && getUserId(user) === sessionId;
-      const emailMatch = sessionEmail && getUserEmail(user) === sessionEmail;
-      return idMatch || emailMatch;
-    }) || null;
+  async function loadMerchants() {
+    const all = [];
+    let page = 1;
+    for (;;) {
+      const res = await api.get("/merchants", { page, pageSize: 200 });
+      all.push(...res.data);
+      if (all.length >= res.total || res.data.length === 0) break;
+      page += 1;
+    }
+    teamMerchants = all;
   }
 
-  function getAssignedAgentIds() {
-    const assigned = manager?.assignedAgents || manager?.assignedAgentIds || [];
-
-    if (!Array.isArray(assigned)) return [];
-
-    return assigned.map(item => {
-      if (typeof item === "object" && item !== null) {
-        return String(item.id || item.userId || "");
-      }
-      return String(item);
-    }).filter(Boolean);
-  }
-
-  function setupTeam(users) {
-    const assignedIds = getAssignedAgentIds();
-
-    assignedAgents = users.filter(user =>
-      isActiveAgent(user) && assignedIds.includes(getUserId(user))
-    );
-  }
-
-  function isMerchantInTeam(merchant) {
-    const assignedNames = assignedAgents.flatMap(agent => [
-      getUserName(agent).toLowerCase(),
-      String(agent.username || "").trim().toLowerCase()
-    ]).filter(Boolean);
-
-    const merchantAgent = String(merchant.agent || "").trim().toLowerCase();
-
-    return Boolean(merchantAgent && assignedNames.includes(merchantAgent));
-  }
-
-  function getMerchantById(id) {
-    return allMerchants.find(merchant => String(merchant.id) === String(id));
-  }
-
-  function saveAllMerchants() {
+  async function reload() {
     try {
-      localStorage.setItem(MERCHANTS_KEY, JSON.stringify(allMerchants));
-      return true;
+      await loadMerchants();
     } catch (error) {
-      console.error("Merchant save error:", error);
-      notify("Unable to save merchant data.");
-      return false;
+      notify(api.errorMessage(error));
+    }
+    render();
+  }
+
+  async function loadTeam() {
+    const ids = (api.getSession() || {}).teamAgentIds || [];
+    try {
+      const users = await api.lookupUsers();
+      assignedAgents = users.filter(u => ids.includes(u.id));
+    } catch {
+      assignedAgents = [];
     }
   }
 
@@ -146,38 +84,33 @@
       .replace(/\s+/g, "-");
   }
 
-  function populateAgentOptions(selectedAgent = "") {
+  const showRate = rate => (rate === null || rate === undefined || rate === "" ? "" : `${rate}%`);
+
+  function populateAgentOptions(selectedAgentId = "") {
     const formSelect = $("merchantAgent");
     const filterSelect = $("merchantAgentFilter");
 
     formSelect.innerHTML =
       '<option value="">Select assigned agent</option>';
 
+    const currentFilter = filterSelect.value;
     filterSelect.innerHTML =
       '<option value="">All Assigned Agents</option>';
 
     assignedAgents.forEach(agent => {
-      const name = getUserName(agent);
-      if (!name) return;
-
       const option = document.createElement("option");
-      option.value = name;
-      option.textContent = name;
+      option.value = agent.id;
+      option.textContent = agent.name;
       formSelect.appendChild(option);
 
       const filterOption = document.createElement("option");
-      filterOption.value = name;
-      filterOption.textContent = name;
+      filterOption.value = agent.id;
+      filterOption.textContent = agent.name;
       filterSelect.appendChild(filterOption);
     });
 
-    if (selectedAgent) {
-      formSelect.value = selectedAgent;
-    }
-  }
-
-  function refreshTeamMerchants() {
-    teamMerchants = allMerchants.filter(isMerchantInTeam);
+    filterSelect.value = currentFilter;
+    if (selectedAgentId) formSelect.value = selectedAgentId;
   }
 
   function render() {
@@ -186,10 +119,9 @@
     const category = $("merchantCategoryFilter").value;
     const agent = $("merchantAgentFilter").value;
 
-    refreshTeamMerchants();
-
     const filtered = teamMerchants.filter(merchant => {
       const searchable = [
+        merchant.code,
         merchant.business,
         merchant.owner,
         merchant.phone,
@@ -204,7 +136,7 @@
         (!query || searchable.includes(query)) &&
         (!status || merchant.status === status) &&
         (!category || merchant.category === category) &&
-        (!agent || merchant.agent === agent)
+        (!agent || merchant.agentId === agent)
       );
     });
 
@@ -289,7 +221,7 @@
     $("merchantSaveButton").textContent =
       merchant ? "Save Changes" : "Add Merchant";
 
-    populateAgentOptions(merchant?.agent || "");
+    populateAgentOptions(merchant?.agentId || "");
 
     if (merchant) {
       $("merchantBusiness").value = merchant.business || "";
@@ -299,10 +231,10 @@
       $("merchantCategory").value = merchant.category || "";
       $("merchantProvider").value = merchant.provider || "";
       $("merchantProcessor").value = merchant.processor || "";
-      $("merchantRate").value = merchant.rate || "";
-      $("merchantVolume").value = merchant.volume || "";
-      $("merchantTicket").value = merchant.ticket || "";
-      $("merchantAgent").value = merchant.agent || "";
+      $("merchantRate").value = showRate(merchant.rate);
+      $("merchantVolume").value = merchant.volume ?? "";
+      $("merchantTicket").value = merchant.ticket ?? "";
+      $("merchantAgent").value = merchant.agentId || "";
       $("merchantStatus").value = merchant.status || "Pending";
       $("merchantAddress").value = merchant.address || "";
     } else {
@@ -318,7 +250,7 @@
     editingMerchantId = null;
   }
 
-  function saveMerchant(event) {
+  async function saveMerchant(event) {
     event.preventDefault();
 
     const isEditing = Boolean(editingMerchantId);
@@ -332,18 +264,18 @@
     const formData = new FormData($("merchantForm"));
     const data = Object.fromEntries(formData.entries());
 
-    const selectedAgent = assignedAgents.find(agent =>
-      getUserName(agent) === data.agent
-    );
+    const selectedAgent = assignedAgents.find(agent => agent.id === data.agent);
 
     if (!selectedAgent) {
       notify("Please select an Agent assigned to your team.");
       return;
     }
+    delete data.agent;
+    data.agentId = selectedAgent.id;
 
-    const duplicate = allMerchants.find(merchant =>
-      String(merchant.phone || "").trim().toLowerCase() ===
-        String(data.phone || "").trim().toLowerCase() &&
+    const digits = String(data.phone || "").replace(/\D/g, "").slice(-10);
+    const duplicate = digits && teamMerchants.find(merchant =>
+      String(merchant.phone || "").replace(/\D/g, "").slice(-10) === digits &&
       String(merchant.id) !== String(editingMerchantId)
     );
 
@@ -352,45 +284,30 @@
       return;
     }
 
-    if (isEditing) {
-      const existing = getMerchantById(editingMerchantId);
-
-      if (!existing || !isMerchantInTeam(existing)) {
-        notify("You cannot edit a merchant outside your assigned team.");
-        closeModal();
-        return;
+    try {
+      if (isEditing) {
+        await api.patch(`/merchants/${encodeURIComponent(editingMerchantId)}`, data);
+      } else {
+        await api.post("/merchants", data);
       }
-
-      allMerchants = allMerchants.map(merchant =>
-        String(merchant.id) === String(editingMerchantId)
-          ? { ...merchant, ...data, updated: new Date().toISOString() }
-          : merchant
+      closeModal();
+      await reload();
+      notify(isEditing
+        ? "Merchant updated successfully."
+        : "Merchant added successfully."
       );
-    } else {
-      allMerchants.unshift({
-        id: "m" + Date.now(),
-        ...data,
-        created: new Date().toISOString().slice(0, 10)
-      });
+    } catch (error) {
+      notify(api.errorMessage(error));
     }
-
-    if (!saveAllMerchants()) return;
-
-    render();
-    closeModal();
-    notify(isEditing
-      ? "Merchant updated successfully."
-      : "Merchant added successfully."
-    );
   }
 
   function handleTableActions(event) {
     const editButton = event.target.closest("[data-edit]");
     if (!editButton) return;
 
-    const merchant = getMerchantById(editButton.dataset.edit);
+    const merchant = teamMerchants.find(m => String(m.id) === String(editButton.dataset.edit));
 
-    if (!merchant || !isMerchantInTeam(merchant)) {
+    if (!merchant) {
       notify("This merchant is not assigned to your team.");
       return;
     }
@@ -399,7 +316,7 @@
   }
 
   function initializeProfile() {
-    const name = getUserName(manager) || session?.name || "Manager";
+    const name = session?.name || "Manager";
     const initial = name.charAt(0).toUpperCase();
 
     $("sidebarUserName").textContent = name;
@@ -440,38 +357,25 @@
       }
     });
 
-    $("logoutButton").addEventListener("click", () => {
-      localStorage.removeItem(SESSION_KEY);
-      window.location.href = "../login.html";
-    });
+    $("logoutButton")?.addEventListener("click", () => api.logout());
   }
 
-  function init() {
-    session = readJSON(SESSION_KEY, null);
+  async function init() {
+    session = api.getSession();
 
-    if (!session || getRole() !== "manager") {
+    if (!session) return; // api.js redirects to login
+    if (String(session.role || "").toLowerCase() !== "manager") {
       window.location.href = "../login.html";
       return;
-    }
-
-    const users = readJSON(USERS_KEY, []);
-    manager = findManager(users);
-
-    if (!manager) {
-      notify("Manager account could not be found.");
-      return;
-    }
-
-    setupTeam(users);
-    allMerchants = readJSON(MERCHANTS_KEY, []);
-
-    if (!Array.isArray(allMerchants)) {
-      allMerchants = [];
     }
 
     initializeProfile();
-    populateAgentOptions();
     initializeEvents();
+    render();
+
+    await api.ready;
+    await Promise.all([loadTeam(), reload()]);
+    populateAgentOptions();
     render();
   }
 

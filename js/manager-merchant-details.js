@@ -4,9 +4,9 @@
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "pinnapay_merchants_v1";
-  const DEVICES_KEY = "pinnapay_pos_devices_v1";
-  const USERS_KEY = "pinnapay_users_v1";
+  // Data comes from the backend, which only returns merchants that belong
+  // to the manager or their team.
+  const api = window.PinnaPayAPI;
   const SESSION_KEY = "pinnapay_demo_session";
 
   const $ = id => document.getElementById(id);
@@ -134,7 +134,6 @@
 
   function establishManagerAccess() {
     const session = getSession();
-    const users = readJSON(USERS_KEY, []);
 
     if (
       !session ||
@@ -150,23 +149,7 @@
       };
     }
 
-    manager = getManagerFromSession(session, users);
-
-    if (!manager || userRole(manager) !== "manager") {
-      return {
-        ok: false,
-        reason: "Manager account was not found. Please sign in again."
-      };
-    }
-
-    const assignedIds = getAssignedAgentIds(manager);
-
-    allowedAgentUsers = users.filter(user =>
-      userRole(user) === "agent" &&
-      isActive(user) &&
-      assignedIds.includes(String(user.id ?? user._id))
-    );
-
+    manager = session;
     return { ok: true };
   }
 
@@ -259,7 +242,7 @@
 
           <h1>Merchant Details</h1>
 
-          <p>Merchant ID: #${esc(merchant.id)}</p>
+          <p>Merchant ID: #${esc(merchant.code || merchant.id)}</p>
         </div>
 
         <div class="merchant-detail-actions">
@@ -362,16 +345,16 @@
 
               ${field("Current POS Provider", merchant.provider)}
               ${field("Payment Processor", merchant.processor)}
-              ${field("Processing Rate", merchant.rate)}
+              ${field("Processing Rate", merchant.rate != null ? merchant.rate + "%" : "")}
 
               ${field(
                 "Monthly Processing Volume",
-                merchant.volume ? "$" + merchant.volume : ""
+                merchant.volume != null ? "$" + Number(merchant.volume).toLocaleString() : ""
               )}
 
               ${field(
                 "Average Ticket",
-                merchant.ticket ? "$" + merchant.ticket : ""
+                merchant.ticket != null ? "$" + Number(merchant.ticket).toLocaleString() : ""
               )}
 
               ${field("Merchant Status", merchant.status)}
@@ -493,28 +476,11 @@
 
     if (!panel || !merchant) return;
 
-    const devices = readJSON(DEVICES_KEY, []);
-
-    const assigned = devices.filter(device =>
-      (device.allocations || []).some(allocation =>
-        String(allocation.merchantId) === String(merchant.id)
-      )
-    );
+    // The merchant detail API already returns this merchant's devices.
+    const assigned = merchant.devices || [];
 
     const totalUnits = assigned.reduce((sum, device) =>
-
-      sum + (device.allocations || [])
-
-        .filter(allocation =>
-          String(allocation.merchantId) === String(merchant.id)
-        )
-
-        .reduce((subtotal, allocation) =>
-          subtotal + (Number(allocation.quantity) || 0), 0
-        ),
-
-      0
-    );
+      sum + (Number(device.quantity) || 0), 0);
 
     panel.innerHTML = `
 
@@ -545,9 +511,7 @@
 
                 ${assigned.map(device => {
 
-                  const allocation = (device.allocations || []).find(
-                    a => String(a.merchantId) === String(merchant.id)
-                  );
+                  const allocation = { quantity: device.quantity };
 
                   const defaultImages = {
 
@@ -565,13 +529,9 @@
 
                   };
 
-                  const img = device.imageRemoved
-                    ? ""
-                    : (
-                        device.imageData ||
-                        defaultImages[device.name] ||
-                        ""
-                      );
+                  const img = device.imageUrl
+                    ? api.assetUrl(device.imageUrl)
+                    : (defaultImages[device.name] || "");
 
                   return `
 
@@ -700,64 +660,25 @@
 
     if (!form) return;
 
-    form.addEventListener("submit", event => {
+    form.addEventListener("submit", async event => {
 
       event.preventDefault();
-
-      // Re-check ownership before saving a note.
-
-      const current = readJSON(STORAGE_KEY, []).find(
-        item => String(item.id) === String(merchant.id)
-      );
-
-      if (!current || !merchantBelongsToManager(current)) {
-
-        showAccessMessage(
-          "Access no longer available",
-          "This merchant is no longer assigned to your team."
-        );
-
-        return;
-      }
 
       const noteText = $("merchantNoteInput").value.trim();
 
       if (!noteText) return;
 
-      current.notesHistory = Array.isArray(current.notesHistory)
-        ? current.notesHistory
-        : [];
-
-      current.activityHistory = Array.isArray(current.activityHistory)
-        ? current.activityHistory
-        : [];
-
-      const now = new Date().toISOString();
-
-      current.notesHistory.unshift({
-        text: noteText,
-        at: now
-      });
-
-      current.activityHistory.unshift({
-        message: "Merchant note added by Manager",
-        at: now
-      });
-
-      const merchants = readJSON(STORAGE_KEY, []);
-
-      const updated = merchants.map(item =>
-        String(item.id) === String(current.id)
-          ? current
-          : item
-      );
-
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify(updated)
-      );
-
-      merchant = current;
+      try {
+        // The backend re-checks that this merchant belongs to the team.
+        await api.post(`/merchants/${encodeURIComponent(merchant.id)}/notes`, { text: noteText });
+        merchant = (await api.get(`/merchants/${encodeURIComponent(merchant.id)}`)).data;
+      } catch (error) {
+        showAccessMessage(
+          "Access no longer available",
+          api.errorMessage(error)
+        );
+        return;
+      }
 
       $("merchantNoteInput").value = "";
 
@@ -798,16 +719,10 @@
 
     if (!logoutButton) return;
 
-    logoutButton.addEventListener("click", () => {
-
-      localStorage.removeItem(SESSION_KEY);
-
-      window.location.href = "../login.html";
-
-    });
+    logoutButton.addEventListener("click", () => api.logout());
   }
 
-  function init() {
+  async function init() {
 
     const access = establishManagerAccess();
 
@@ -830,16 +745,14 @@
       window.location.search
     ).get("id");
 
-    const merchants = readJSON(STORAGE_KEY, []);
+    let requestedMerchant = null;
+    try {
+      requestedMerchant = (await api.get(`/merchants/${encodeURIComponent(id || "")}`)).data;
+    } catch {
+      requestedMerchant = null;
+    }
 
-    const requestedMerchant = merchants.find(
-      item => String(item.id) === String(id)
-    );
-
-    if (
-      !requestedMerchant ||
-      !merchantBelongsToManager(requestedMerchant)
-    ) {
+    if (!requestedMerchant) {
 
       merchant = null;
 

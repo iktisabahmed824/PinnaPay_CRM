@@ -3,11 +3,10 @@
    PINNAPAY ANNOUNCEMENTS
 ========================================= */
 
-const STORAGE_KEY = "pinnapay_announcements_v1";
+const announcementsApi = window.PinnaPayAPI;
 
-let announcements = JSON.parse(
-    localStorage.getItem(STORAGE_KEY) || "[]"
-);
+// { id, title, message, pinned, createdAt, updatedAt, createdBy, isRead }
+let announcements = [];
 
 
 /* =========================================
@@ -35,24 +34,34 @@ const publishBtn = document.getElementById("publishBtn");
    Preserve existing announcement records
 ========================================= */
 
-announcements = announcements.map(item => ({
-    ...item,
-    message: item.message ?? item.content ?? "",
-    pinned: Boolean(item.pinned),
-    createdAt: item.createdAt || new Date().toISOString()
-}));
-
-
 /* =========================================
-   STORAGE
+   DATA
 ========================================= */
 
-function saveData() {
-    localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify(announcements)
-    );
+function showAnnouncementError(error) {
+    const message = announcementsApi.errorMessage(error);
+    if (window.showToast) window.showToast(message);
+    else alert(message);
 }
+
+async function loadAnnouncements() {
+    try {
+        const res = await announcementsApi.get("/announcements");
+        announcements = res.data;
+
+        // Opening this page counts as reading what is shown.
+        announcements
+            .filter(item => !item.isRead)
+            .forEach(item => {
+                announcementsApi.post(`/announcements/${encodeURIComponent(item.id)}/read`).catch(() => {});
+            });
+    } catch (error) {
+        showAnnouncementError(error);
+    }
+}
+
+// Kept for older callers: the backend saves immediately.
+function saveData() {}
 
 
 /* =========================================
@@ -147,7 +156,7 @@ document.addEventListener("keydown", function(event) {
    CREATE / EDIT
 ========================================= */
 
-form.addEventListener("submit", function(event) {
+form.addEventListener("submit", async function(event) {
 
     event.preventDefault();
 
@@ -160,39 +169,20 @@ form.addEventListener("submit", function(event) {
     }
 
     const id = idInput.value;
+    const data = { title, message, pinned: pinInput.checked };
 
-    const existing = announcements.find(
-        item => item.id === id
-    );
-
-    const data = {
-        id: id || generateId(),
-        title: title,
-        message: message,
-        pinned: pinInput.checked,
-
-        createdAt: existing
-            ? existing.createdAt
-            : getDateNow(),
-
-        updatedAt: getDateNow()
-    };
-
-    if (id) {
-
-        announcements = announcements.map(item =>
-            item.id === id ? data : item
-        );
-
-    } else {
-
-        announcements.unshift(data);
-
+    try {
+        if (id) {
+            await announcementsApi.patch(`/announcements/${encodeURIComponent(id)}`, data);
+        } else {
+            await announcementsApi.post("/announcements", data);
+        }
+        closeModal();
+        await loadAnnouncements();
+        renderAnnouncements();
+    } catch (error) {
+        showAnnouncementError(error);
     }
-
-    saveData();
-    renderAnnouncements();
-    closeModal();
 
 });
 
@@ -226,18 +216,19 @@ function editAnnouncement(id) {
    DELETE
 ========================================= */
 
-function deleteAnnouncement(id) {
+async function deleteAnnouncement(id) {
 
     if (!confirm("Are you sure you want to delete this announcement?")) {
         return;
     }
 
-    announcements = announcements.filter(
-        item => item.id !== id
-    );
-
-    saveData();
-    renderAnnouncements();
+    try {
+        await announcementsApi.del(`/announcements/${encodeURIComponent(id)}`);
+        announcements = announcements.filter(item => item.id !== id);
+        renderAnnouncements();
+    } catch (error) {
+        showAnnouncementError(error);
+    }
 }
 
 
@@ -245,23 +236,18 @@ function deleteAnnouncement(id) {
    PIN / UNPIN
 ========================================= */
 
-function togglePin(id) {
+async function togglePin(id) {
 
-    announcements = announcements.map(item => {
+    const item = announcements.find(a => a.id === id);
+    if (!item) return;
 
-        if (item.id === id) {
-
-            item.pinned = !item.pinned;
-            item.updatedAt = getDateNow();
-
-        }
-
-        return item;
-
-    });
-
-    saveData();
-    renderAnnouncements();
+    try {
+        const res = await announcementsApi.patch(`/announcements/${encodeURIComponent(id)}`, { pinned: !item.pinned });
+        announcements = announcements.map(a => (a.id === id ? res.data : a));
+        renderAnnouncements();
+    } catch (error) {
+        showAnnouncementError(error);
+    }
 }
 
 
@@ -486,5 +472,8 @@ function renderAnnouncements() {
    INITIALIZATION
 ========================================= */
 
-saveData();
+document.getElementById("logoutButton")
+    ?.addEventListener("click", () => announcementsApi.logout());
+
 renderAnnouncements();
+loadAnnouncements().then(renderAnnouncements);

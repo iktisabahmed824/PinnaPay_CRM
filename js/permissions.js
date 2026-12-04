@@ -1,12 +1,13 @@
 /* ==========================================
    PINNAPAY CRM - CENTRAL PERMISSIONS ENGINE
-   Frontend demo only (localStorage)
+   Permissions come from the backend (GET /api/auth/me) and are kept in
+   the session by js/api.js. Hiding things here is only for the UI —
+   the backend checks every request itself.
 ========================================== */
 
 (function () {
   "use strict";
 
-  const USERS_KEY = "pinnapay_users_v1";
   const SESSION_KEY = "pinnapay_demo_session";
 
   const MODULES = [
@@ -72,11 +73,6 @@
     return readJSON(SESSION_KEY, null);
   }
 
-  function getUsers() {
-    const users = readJSON(USERS_KEY, []);
-    return Array.isArray(users) ? users : [];
-  }
-
   /* ==========================================
      ROLE HELPERS
   ========================================== */
@@ -99,37 +95,11 @@
 
     if (!session) return null;
 
-    if (String(session.role || "").toLowerCase() === "admin") {
-      return {
-        ...session,
-        role: "Admin",
-        permissions: ROLE_DEFAULTS.Admin
-      };
-    }
-
-    const users = getUsers();
-
-    const identifiers = [
-      session.userId,
-      session.id,
-      session.email,
-      session.username
-    ]
-      .filter(Boolean)
-      .map(value => String(value).toLowerCase());
-
-    return users.find(user => {
-      const candidates = [
-        user.id,
-        user.email,
-        user.username,
-        user.name
-      ]
-        .filter(Boolean)
-        .map(value => String(value).toLowerCase());
-
-      return identifiers.some(id => candidates.includes(id));
-    }) || null;
+    return {
+      ...session,
+      role: session.roleName || normalizeRole(session.role),
+      permissions: session.permissions || {}
+    };
   }
 
   /* ==========================================
@@ -170,6 +140,13 @@
     return permissions?.[moduleKey]?.[action] === true;
   }
 
+  // Page CSS sets display on links/buttons (e.g. .nav-link{display:flex}),
+  // which overrides the hidden attribute, so also set display:none.
+  function hide(element) {
+    element.hidden = true;
+    element.style.display = "none";
+  }
+
   /* ==========================================
      SIDEBAR PERMISSIONS
   ========================================== */
@@ -185,7 +162,7 @@
         if (!moduleKey) return;
 
         if (!can(moduleKey, "view")) {
-          link.hidden = true;
+          hide(link);
         }
       });
 
@@ -264,7 +241,7 @@
         next = next.nextElementSibling;
       }
 
-      node.hidden = !visible;
+      if (!visible) hide(node);
     });
   }
 
@@ -282,7 +259,7 @@
       const action = element.dataset.permissionAction;
 
       if (!can(moduleKey, action)) {
-        element.hidden = true;
+        hide(element);
       }
     });
   }
@@ -350,14 +327,22 @@
      INITIALIZE
   ========================================== */
 
-  document.addEventListener("DOMContentLoaded", function () {
-
+  function applyAll() {
     applySidebarPermissions();
-
     applyActionPermissions();
-
     guardCurrentPage();
+  }
 
-  });
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", applyAll);
+  } else {
+    applyAll();
+  }
+
+  // Permissions may have changed since the last page (admin toggles):
+  // re-apply once js/api.js has fetched the fresh ones.
+  if (window.PinnaPayAPI && window.PinnaPayAPI.ready) {
+    window.PinnaPayAPI.ready.then(applyAll).catch(() => {});
+  }
 
 })();
