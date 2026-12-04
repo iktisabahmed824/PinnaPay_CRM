@@ -1,0 +1,3 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
+:root{--orange:#FE5A01;--gold:#FFB900;--navy:#14213D;--ink:#182230;--muted:#667085;--line:#E8EAF0;--soft:#F6F7F9;--white:#fff;--green:#159455;--red:#D92D20;--shadow:0 3px 12px rgba(20,33,61,.055)}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:'DM Sans',Inter,Arial,sans-serif;color:var(--ink)}button,input{font:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none}.eyebrow{font-size:11px;letter-spacing:1.4px;font-weight:800;color:var(--orange)}

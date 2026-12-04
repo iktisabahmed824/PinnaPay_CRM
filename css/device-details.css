@@ -1,0 +1,315 @@
+
+.device-details-content {
+  padding: 30px 32px;
+}
+
+.details-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 25px;
+  flex-wrap: wrap;
+}
+
+.details-heading h1 {
+  color: #14213d;
+  font-size: 27px;
+  margin: 7px 0;
+}
+
+.details-heading p {
+  color: #7b8494;
+  font-size: 13px;
+}
+
+.back-devices-btn,
+.details-edit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  border-radius: 8px;
+  padding: 10px 15px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.back-devices-btn {
+  color: #647084;
+  background: white;
+  border: 1px solid #e5e9ef;
+}
+
+.back-devices-btn:hover {
+  color: #fe5a01;
+  border-color: #fe5a01;
+}
+
+.device-profile-card,
+.device-info-card,
+.device-notes-card {
+  background: #fff;
+  border: 1px solid #edf0f4;
+  border-radius: 12px;
+  margin-bottom: 20px;
+}
+
+.device-profile-card {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 28px;
+  padding: 25px;
+}
+
+.device-profile-image {
+  min-height: 240px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fafbfc;
+  border: 1px solid #edf0f4;
+  border-radius: 10px;
+  padding: 15px;
+}
+
+.device-profile-image img {
+  width: 100%;
+  height: 240px;
+  object-fit: contain;
+}
+
+.device-profile-placeholder {
+  color: #fe5a01;
+  font-size: 55px;
+}
+
+.device-profile-info {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.device-profile-info .eyebrow {
+  color: #fe5a01;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.device-profile-info h2 {
+  color: #14213d;
+  font-size: 25px;
+  margin: 10px 0;
+}
+
+.device-profile-info p {
+  color: #7b8494;
+  font-size: 13px;
+  line-height: 1.7;
+  margin: 13px 0;
+}
+
+.device-profile-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.device-status {
+  display: inline-flex;
+  padding: 6px 11px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.device-status-active {
+  background: #e9f8ef;
+  color: #218653;
+}
+
+.device-status-inactive {
+  background: #eef1f5;
+  color: #687386;
+}
+
+.details-edit-btn {
+  width: fit-content;
+  margin-top: 18px;
+  color: white;
+  background: #fe5a01;
+  border: 1px solid #fe5a01;
+  cursor: pointer;
+}
+
+.details-edit-btn:hover {
+  background: #e94f00;
+}
+
+.device-info-card,
+.device-notes-card {
+  padding: 22px;
+}
+
+.device-info-card h3,
+.device-notes-card h3 {
+  color: #14213d;
+  font-size: 15px;
+  margin: 0 0 20px;
+}
+
+.device-info-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+}
+
+.device-info-item span {
+  display: block;
+  color: #929baa;
+  font-size: 11px;
+  margin-bottom: 7px;
+}
+
+.device-info-item strong {
+  display: block;
+  color: #14213d;
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.device-note-form {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.device-note-form textarea {
+  flex: 1;
+  min-height: 70px;
+  padding: 12px;
+  border: 1px solid #e4e8ef;
+  border-radius: 8px;
+  resize: vertical;
+  font: inherit;
+  font-size: 12px;
+}
+
+.device-note-form button {
+  align-self: flex-start;
+  padding: 11px 16px;
+  border: 0;
+  border-radius: 8px;
+  color: #fff;
+  background: #fe5a01;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.device-note {
+  padding: 13px 0;
+  border-top: 1px solid #edf0f4;
+}
+
+.device-note p {
+  color: #596477;
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 0 0 7px;
+  white-space: pre-wrap;
+}
+
+.device-note small {
+  color: #929baa;
+  font-size: 10px;
+}
+
+.details-loading,
+.device-not-found {
+  padding: 40px;
+  text-align: center;
+  background: #fff;
+  border: 1px solid #edf0f4;
+  border-radius: 12px;
+  color: #7b8494;
+  font-size: 13px;
+}
+
+.device-not-found h2 {
+  color: #14213d;
+  margin-bottom: 10px;
+}
+
+.device-toast {
+  position: fixed;
+  right: 25px;
+  bottom: 25px;
+  z-index: 1200;
+  background: #14213d;
+  color: white;
+  padding: 12px 18px;
+  border-radius: 8px;
+  font-size: 12px;
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+  transition: .25s;
+}
+
+.device-toast.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (max-width: 800px) {
+  .device-profile-card {
+    grid-template-columns: 1fr;
+  }
+
+  .device-profile-image {
+    min-height: 200px;
+  }
+
+  .device-profile-image img {
+    height: 200px;
+  }
+
+  .device-info-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .device-details-content {
+    padding: 18px 13px;
+  }
+
+  .device-profile-card,
+  .device-info-card,
+  .device-notes-card {
+    padding: 16px;
+  }
+
+  .device-info-grid {
+    grid-template-columns: 1fr;
+    gap: 17px;
+  }
+
+  .device-note-form {
+    flex-direction: column;
+  }
+}
+
+.device-detail-link {
+  color: #14213d;
+  text-decoration: none;
+}
+
+.device-detail-link:hover {
+  color: #fe5a01;
+  text-decoration: underline;
+}

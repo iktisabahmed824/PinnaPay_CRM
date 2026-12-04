@@ -1,0 +1,23 @@
+
+/* Lead details page additions */
+.lead-detail-link{color:#26344b;text-decoration:none;font-weight:700}
+.lead-detail-link:hover{color:#f15a12;text-decoration:underline}
+.detail-back{display:inline-flex;align-items:center;gap:8px;color:#687589;text-decoration:none;font-weight:700;font-size:12px;margin-bottom:18px}
+.detail-back:hover{color:#f15a12}
+.detail-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,.8fr);gap:18px}
+.detail-card{background:#fff;border:1px solid #e9edf2;border-radius:14px;padding:21px;box-shadow:0 4px 18px #17243b06;margin-bottom:18px}
+.detail-card h2{font-size:15px;margin:0 0 17px;color:#26344b}
+.detail-fields{display:grid;grid-template-columns:1fr 1fr;gap:17px}
+.detail-field small{display:block;color:#98a2b1;font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;margin-bottom:6px}
+.detail-field strong,.detail-field a{font-size:13px;color:#344157;overflow-wrap:anywhere}
+.detail-note{padding:12px 0;border-top:1px solid #edf0f4}
+.detail-note:first-child{border-top:0}
+.detail-note p{margin:0 0 6px;color:#455268;line-height:1.5;white-space:pre-wrap}
+.detail-note small{color:#98a2b1;font-size:10px}
+.detail-form{display:grid;gap:10px}
+.detail-form textarea,.detail-form input{width:100%;border:1px solid #dfe5ec;border-radius:8px;padding:11px 12px;font:inherit;font-size:12px;color:#26344b}
+.detail-form textarea{min-height:90px;resize:vertical}
+.detail-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.detail-empty{color:#98a2b1;font-size:12px}
+@media(max-width:850px){.detail-grid{grid-template-columns:1fr}}
+@media(max-width:600px){.detail-fields{grid-template-columns:1fr}}

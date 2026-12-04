@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Settings | PinnaPay CRM</title>
+
+  <link rel="stylesheet" href="../../css/global.css">
+  <link rel="stylesheet" href="../../css/dashboard.css">
+  <link rel="stylesheet" href="../../css/settings.css">
+</head>
+
+<body data-module="settings">
+
+<div class="app-shell">
+
+  <aside class="sidebar">
+
+    <a class="brand-lockup sidebar-brand" href="../../index.html">
+      <img src="../../assets/pinnapay-mark.png" alt="PinnaPay logo">
+
+      <div>
+        <strong>PinnaPay</strong>
+        <span>POS Sales CRM</span>
+      </div>
+    </a>
+
+    <div class="nav-caption">WORKSPACE</div>
+
+    <nav class="side-nav" aria-label="Main navigation">
+
+      <a class="nav-link" href="dashboard.html">
+        <span class="nav-icon">▦</span>Dashboard
+      </a>
+
+      <a class="nav-link" href="leads.html">
+        <span class="nav-icon">♙</span>Leads
+      </a>
+
+      <a class="nav-link" href="merchants.html">
+        <span class="nav-icon">▤</span>Merchants
+      </a>
+
+      <a class="nav-link" href="pos-devices.html">
+        <span class="nav-icon">▣</span>POS Devices
+      </a>
+
+      <a class="nav-link" href="applications.html">
+        <span class="nav-icon">▧</span>Applications
+      </a>
+
+      <div class="nav-divider"></div>
+      <div class="nav-caption">TEAM OPERATIONS</div>
+
+      <a class="nav-link" href="attendance.html">
+        <span class="nav-icon">▦</span>Attendance
+      </a>
+
+      <a class="nav-link" href="#" data-placeholder-module="Dialpad Reports">
+        <span class="nav-icon">◉</span>Dialpad Reports
+      </a>
+
+      <a class="nav-link" href="targets.html">
+        <span class="nav-icon">◎</span>Targets &amp; Performance
+      </a>
+
+      <a class="nav-link" href="announcements.html">
+        <span class="nav-icon">♢</span>Announcements
+      </a>
+
+      <a class="nav-link" href="chat.html">
+        <span class="nav-icon">▱</span>Team Chat
+      </a>
+
+      <div class="nav-divider"></div>
+      <div class="nav-caption">ADMINISTRATION</div>
+
+      <a class="nav-link" href="reports.html">
+        <span class="nav-icon">▥</span>Reports
+      </a>
+
+      <a class="nav-link" href="users.html">
+        <span class="nav-icon">♧</span>User Management
+      </a>
+
+      <a class="nav-link active" href="settings.html">
+        <span class="nav-icon">⚙</span>Settings
+      </a>
+
+    </nav>
+
+    <div class="sidebar-bottom">
+      <div class="sidebar-avatar">A</div>
+      <div>
+        <strong>Admin Workspace</strong>
+        <span>All company data</span>
+      </div>
+      <span class="more">···</span>
+    </div>
+
+  </aside>
+
+  <main class="main-area">
+
+    <header class="topbar">
+
+      <div class="breadcrumb">
+        <span>Workspace</span>
+        <b>/</b>
+        <strong>Settings</strong>
+      </div>
+
+      <div class="topbar-actions">
+
+        <label class="global-search">
+          <span>⌕</span>
+          <input id="globalSearch" placeholder="Search anything...">
+          <kbd>⌘ K</kbd>
+        </label>
+
+        <button class="top-icon notification-button"
+                id="notificationButton"
+                aria-label="Notifications">
+          ♧<i></i>
+        </button>
+
+        <div class="top-profile">
+
+          <div class="profile-avatar">A</div>
+
+          <div>
+            <strong id="adminName">Admin</strong>
+            <span>Administrator</span>
+          </div>
+
+          <button id="logoutButton" title="Sign out">⌄</button>
+
+        </div>
+
+      </div>
+
+    </header>
+
+    <section class="dashboard-content settings-content">
+
+      <div class="page-heading">
+        <div>
+          <div class="eyebrow">ADMINISTRATION</div>
+          <h1>Settings</h1>
+          <p>Manage the basic preferences for your PinnaPay CRM workspace.</p>
+        </div>
+      </div>
+
+      <form id="settingsForm" class="settings-grid">
+
+        <!-- COMPANY PROFILE -->
+
+        <article class="panel settings-panel">
+
+          <div class="panel-heading">
+            <div>
+              <h2>Company Profile</h2>
+              <p>Workspace details displayed across the CRM.</p>
+            </div>
+          </div>
+
+          <label>
+            Company / Workspace Name
+            <input name="companyName"
+                   placeholder="PinnaPay POS Sales CRM">
+          </label>
+
+          <label>
+            Contact Email
+            <input name="contactEmail"
+                   type="email"
+                   placeholder="admin@company.com">
+          </label>
+
+          <label>
+            Contact Phone
+            <input name="contactPhone"
+                   placeholder="Company contact number">
+          </label>
+
+          <label>
+            Timezone
+
+            <select name="timezone">
+
+              <option value="America/Los_Angeles">
+                Pacific Time (US)
+              </option>
+
+              <option value="America/New_York">
+                Eastern Time (US)
+              </option>
+
+              <option value="America/Chicago">
+                Central Time (US)
+              </option>
+
+              <option value="America/Denver">
+                Mountain Time (US)
+              </option>
+
+              <option value="Asia/Karachi">
+                Pakistan Standard Time
+              </option>
+
+              <option value="UTC">
+                UTC
+              </option>
+
+            </select>
+          </label>
+
+        </article>
+
+        <!-- PREFERENCES -->
+
+        <article class="panel settings-panel">
+
+          <div class="panel-heading">
+            <div>
+              <h2>Preferences</h2>
+              <p>Choose how the workspace behaves.</p>
+            </div>
+          </div>
+
+          <label>
+            Currency
+
+            <select name="currency">
+              <option value="USD">USD — US Dollar</option>
+              <option value="PKR">PKR — Pakistani Rupee</option>
+              <option value="CAD">CAD — Canadian Dollar</option>
+            </select>
+          </label>
+
+          <label>
+            Dashboard refresh interval
+
+            <select name="refresh">
+              <option value="manual">Manual</option>
+              <option value="60">Every minute</option>
+              <option value="300">Every 5 minutes</option>
+            </select>
+          </label>
+
+          <label class="settings-check">
+            <input type="checkbox" name="notifications">
+            Enable in-app notifications
+          </label>
+
+          <label class="settings-check">
+            <input type="checkbox" name="compact">
+            Use compact table display
+          </label>
+
+        </article>
+
+        <!-- ADMIN PROFILE -->
+
+        <article class="panel settings-panel">
+
+          <div class="panel-heading">
+            <div>
+              <h2>Admin Profile</h2>
+              <p>Local demo profile details.</p>
+            </div>
+          </div>
+
+          <label>
+            Display Name
+            <input name="adminName" placeholder="Admin">
+          </label>
+
+          <label>
+            Username
+            <input name="adminUsername" placeholder="admin">
+          </label>
+
+          <p class="settings-note">
+            Profile and workspace preferences are saved locally
+            in this browser prototype.
+          </p>
+
+        </article>
+
+        <!-- ACTIONS -->
+
+        <div class="settings-actions">
+
+          <button type="button"
+                  class="settings-reset"
+                  id="settingsReset">
+            Reset form
+          </button>
+
+          <button type="submit"
+                  class="settings-save">
+            Save Settings
+          </button>
+
+        </div>
+
+      </form>
+
+    </section>
+
+  </main>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="../../js/navigation.js"></script>
+<script src="../../js/settings.js"></script>
+
+</body>
+</html>

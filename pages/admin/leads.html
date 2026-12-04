@@ -1,0 +1,191 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Leads | PinnaPay CRM</title>
+  <link rel="stylesheet" href="../../css/leads.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="brand-lockup" href="../../index.html">
+      <img src="../../assets/pinnapay-mark.png" alt="PinnaPay">
+      <span><strong>PinnaPay</strong><small>POS SALES CRM</small></span>
+    </a>
+    <div class="nav-label">WORKSPACE</div>
+    <nav class="side-nav">
+      <a href="dashboard.html"><span>▦</span>Dashboard</a>
+      <a class="active" href="leads.html"><span>♙</span>Leads</a>
+      <a href="merchants.html"><span>▤</span>Merchants</a>
+      <a href="pos-devices.html"><span>▣</span>POS Devices</a>
+      <!-- <a href="#" data-soon="Offers"><span>◇</span>Offers</a> -->
+      <a href="applications.html"><span>▧</span>Applications</a>
+      <div class="nav-divider"></div>
+      <div class="nav-label">TEAM OPERATIONS</div>
+      <a href="attendance.html"><span>▦</span>Attendance</a>
+      <a class="nav-link" href="#" data-placeholder-module="Dialpad Reports"><span>◉</span>Dialpad Reports</a>
+      <a href="targets.html"><span>◎</span>Targets &amp; Performance</a>
+      <a href="announcements.html"><span>♢</span>Announcements</a>
+      <a href="chat.html"><span>▱</span>Team Chat</a>
+      <div class="nav-divider"></div>
+      <div class="nav-label">ADMINISTRATION</div>
+      <a href="reports.html"><span>▥</span>Reports</a>
+      <a href="users.html"><span>♧</span>User Management</a>
+      <a href="settings.html"><span>⚙</span>Settings</a>
+    </nav>
+    <div class="sidebar-user">
+      <div class="avatar">A</div>
+      <div><b>Admin Workspace</b><small>All company data</small></div>
+    </div>
+  </aside>
+
+  <main class="main-area">
+    <header class="topbar">
+      <div class="crumb">Workspace <b>/</b> <strong>Leads</strong></div>
+      <div class="top-actions">
+        <div class="admin-chip">
+          <span class="avatar small">A</span>
+          <span><b>Admin</b><small>Administrator</small></span>
+        </div>
+        <button class="btn btn-quiet" id="logoutButton">Sign out</button>
+      </div>
+    </header>
+
+    <section class="content">
+      <div class="page-heading">
+        <div>
+          <div class="eyebrow">SALES PIPELINE</div>
+          <h1>Leads</h1>
+          <p>Manage prospects, track conversations and move opportunities forward.</p>
+        </div>
+        <div class="heading-actions">
+          <button class="btn btn-outline" id="importButton">⇧ Import CSV</button>
+          <input type="file" id="importFile" accept=".csv,text/csv" hidden>
+          <button class="btn btn-outline" id="exportButton">⇩ Export CSV</button>
+          <button class="btn btn-primary" id="addLeadButton">＋ Add New Lead</button>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <article class="stat-card"><span>Total Leads</span><b id="totalCount">0</b><small>All records</small></article>
+        <article class="stat-card"><span>New Leads</span><b id="newCount">0</b><small>Awaiting first contact</small></article>
+        <article class="stat-card"><span>Follow-ups</span><b id="followCount">0</b><small>Need another touchpoint</small></article>
+        <article class="stat-card"><span>Interested</span><b id="interestedCount">0</b><small>Active opportunities</small></article>
+      </div>
+
+      <section class="panel">
+        <div class="toolbar">
+          <div class="search-wrap">
+            <span>⌕</span>
+            <input id="searchInput" type="search" placeholder="Search business, owner, phone or email...">
+          </div>
+          <select id="statusFilter" aria-label="Filter by status">
+            <option value="">All statuses</option>
+            <option>New</option><option>Assigned</option><option>Contacted</option><option>Interested</option>
+            <option>Follow-up</option><option>Negotiation</option><option>Application Submitted</option>
+            <option>Closed Won</option><option>Closed Lost</option><option>Not Interested</option>
+          </select>
+          <select id="priorityFilter" aria-label="Filter by priority">
+            <option value="">All priorities</option><option>High</option><option>Medium</option><option>Low</option>
+          </select>
+          <select id="agentFilter" aria-label="Filter by assigned agent">
+            <option value="">All agents</option><option>Ali Shah</option><option>Muzammil</option><option>Saad Ahmed</option><option>Unassigned</option>
+          </select>
+        </div>
+        <div class="table-meta">
+          <div><strong>Lead Directory</strong><span id="resultCount">0 records</span></div>
+          <button class="text-button" id="clearFilters">Clear filters</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>BUSINESS / CONTACT</th><th>PHONE</th><th>SOURCE</th>
+                <th>ASSIGNED TO</th><th>STATUS</th><th>PRIORITY</th><th>CREATED</th><th></th>
+              </tr>
+            </thead>
+            <tbody id="leadsTableBody"></tbody>
+          </table>
+          <div class="empty-state" id="emptyState" hidden>
+            <div class="empty-icon">♙</div>
+            <b>No leads found</b>
+            <p>Try changing your filters or add a new lead.</p>
+            <button class="btn btn-primary" id="emptyAddButton">＋ Add New Lead</button>
+          </div>
+        </div>
+        <div class="table-footer">
+          <span id="footerCount">Showing 0 leads</span>
+          <span>Demo data is saved in this browser.</span>
+        </div>
+      </section>
+      <p class="disclaimer">Frontend demo · Lead records are stored locally in this browser. They are not yet synced to a server.</p>
+    </section>
+  </main>
+</div>
+
+<div class="modal-backdrop" id="leadModal" hidden>
+  <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-head">
+      <div><div class="eyebrow">LEAD INFORMATION</div><h2 id="modalTitle">Add New Lead</h2></div>
+      <button class="close-button" id="closeModal" aria-label="Close">×</button>
+    </div>
+    <form id="leadForm">
+      <input type="hidden" id="leadId">
+      <div class="form-grid">
+        <label class="wide">Business name <em>*</em><input id="businessName" required placeholder="e.g. Sunrise Cafe"></label>
+        <label>Owner / Contact name<em>*</em><input id="contactName" placeholder="Contact person"></label>
+        <label>Phone number <em>*</em><input id="phone" required placeholder="+1 (555) 000-0000"></label>
+        <label>Email address<em>*</em><input id="email" type="email" placeholder="name@business.com"></label>
+        <label>Business category
+          <select id="category">
+            <option value="">Select category</option><option>Restaurant</option><option>Cafe</option><option>Mini Mart</option><option>Retail</option><option>Convenience Store</option><option>Other</option>
+          </select>
+        </label>
+        <label>City<em>*</em><input id="city" placeholder="City"></label>
+        <label>State<em>*</em><input id="state" placeholder="State"></label>
+        <label>Country<em>*</em><input id="country" value="USA" placeholder="Country"></label>
+        <label>Website<input id="website" type="url" placeholder="https://"></label>
+        <label>Lead source<em>*</em>
+          <select id="source"><option>Cold Calling</option><option>Referral</option><option>Online Form</option><option>Trade Show</option><option>Other</option></select>
+        </label>
+        <label>Assigned agent
+          <select id="assignedAgent"><option value="">Unassigned</option><option>Ali Shah</option><option>Muzammil</option><option>Saad Ahmed</option></select>
+        </label>
+        <label>Status<em>*</em>
+          <select id="leadStatus"><option>New</option><option>Assigned</option><option>Contacted</option><option>Interested</option><option>Follow-up</option><option>Negotiation</option><option>Application Submitted</option><option>Closed Won</option><option>Closed Lost</option><option>Not Interested</option></select>
+        </label>
+        <label>Priority<select id="priority"><option>Medium</option><option>High</option><option>Low</option></select></label>
+
+        <div class="wide"><h3>Offered Deal / POS Offer</h3></div>
+        <label>Offered POS Device
+          <select id="offeredDevice"><option value="">Select device</option><option>Clover Flex</option><option>Clover Duo Station</option><option>Clover Solo Station</option><option>Clover Mini</option><option>Clover Pocket</option><option>Clover Kiosk</option><option>Other</option></select>
+        </label>
+        <label>Device Quantity<input id="offeredQuantity" type="number" min="0"></label>
+        <label>Monthly Lease ($)<em>*</em><input id="offeredLease" type="number" min="0" step="0.01"></label>
+        <label>Processing Rate (%)<em>*</em><input id="offeredRate" type="number" min="0" step="0.01"></label>
+        <label>Transaction Fee ($)<em>*</em><input id="offeredTransactionFee" type="number" min="0" step="0.01"></label>
+        <label>Surcharge / Other Fee<input id="offeredSurcharge"></label>
+        <label>Current Transaction Fee ($)<em>*</em><input id="currentTransactionFee" type="number" min="0" step="0.01"></label>
+        <label>Monthly Processing Volume ($)<input id="monthlyVolume" name="volume" type="number" min="0" placeholder="25000"></label>
+        <label>Current POS Provider<em>*</em><input id="currentProvider" name="provider" required placeholder="e.g. Clover, Square, Toast"></label>
+        <label class="wide">Free Trial / Promotion<input id="offeredPromotion"></label>
+        <label class="wide">Offer Details<em>*</em><textarea id="offeredDetails" rows="2"></textarea></label>
+        <label class="wide">Agent Remarks<textarea id="remarks" rows="3" placeholder="Merchant requirements, objections, conversation remarks..."></textarea></label>
+        <label class="wide">Notes<textarea id="notes" rows="3" placeholder="Add call notes or useful details..."></textarea></label>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" id="cancelModal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Lead</button>
+      </div>
+    </form>
+  </section>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script src="../../js/leads-form.js"></script>
+<script src="../../js/leads-table.js"></script>
+<script src="../../js/leads-import-export.js"></script>
+<script src="../../js/leads.js"></script>
+</body>
+</html>

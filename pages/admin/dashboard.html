@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin Dashboard | PinnaPay CRM</title>
+  <link rel="stylesheet" href="../../css/global.css">
+  <link rel="stylesheet" href="../../css/dashboard.css">
+</head>
+<body data-module="dashboard">
+
+<div class="app-shell">
+
+  <aside class="sidebar">
+    <a class="brand-lockup sidebar-brand" href="../../index.html">
+      <img src="../../assets/pinnapay-mark.png" alt="PinnaPay logo">
+      <div>
+        <strong>PinnaPay</strong>
+        <span>POS Sales CRM</span>
+      </div>
+    </a>
+
+    <div class="nav-caption">WORKSPACE</div>
+
+    <nav class="side-nav" aria-label="Main navigation">
+
+      <a class="nav-link active" href="dashboard.html">
+        <span class="nav-icon">▦</span>Dashboard
+      </a>
+
+      <a class="nav-link" href="leads.html">
+        <span class="nav-icon">♙</span>Leads
+      </a>
+
+      <a class="nav-link" href="merchants.html">
+        <span class="nav-icon">▤</span>Merchants
+      </a>
+
+      <a class="nav-link" href="pos-devices.html">
+        <span class="nav-icon">▣</span>POS Devices
+      </a>
+
+      <a class="nav-link" href="applications.html">
+        <span class="nav-icon">▧</span>Applications
+      </a>
+
+      <div class="nav-divider"></div>
+      <div class="nav-caption">TEAM OPERATIONS</div>
+
+      <a class="nav-link" href="attendance.html">
+        <span class="nav-icon">▦</span>Attendance
+      </a>
+
+      <a class="nav-link" href="#" data-placeholder-module="Dialpad Reports">
+        <span class="nav-icon">◉</span>Dialpad Reports
+      </a>
+
+      <a class="nav-link" href="targets.html">
+        <span class="nav-icon">◎</span>Targets &amp; Performance
+      </a>
+
+      <a class="nav-link" href="announcements.html">
+        <span class="nav-icon">♢</span>Announcements
+      </a>
+
+      <a class="nav-link" href="chat.html">
+        <span class="nav-icon">▱</span>Team Chat
+      </a>
+
+      <div class="nav-divider"></div>
+      <div class="nav-caption">ADMINISTRATION</div>
+
+      <a class="nav-link" href="reports.html">
+        <span class="nav-icon">▥</span>Reports
+      </a>
+
+      <a class="nav-link" href="users.html">
+        <span class="nav-icon">♧</span>User Management
+      </a>
+
+      <a class="nav-link" href="settings.html">
+        <span class="nav-icon">⚙</span>Settings
+      </a>
+
+    </nav>
+
+    <div class="sidebar-bottom">
+      <div class="sidebar-avatar">A</div>
+      <div>
+        <strong>Admin Workspace</strong>
+        <span>All company data</span>
+      </div>
+      <span class="more">···</span>
+    </div>
+  </aside>
+
+  <main class="main-area">
+
+    <header class="topbar">
+      <div class="breadcrumb">
+        <span>Workspace</span>
+        <b>/</b>
+        <strong>Dashboard</strong>
+      </div>
+
+      <div class="topbar-actions">
+
+        <label class="global-search">
+          <span>⌕</span>
+          <input id="globalSearch" placeholder="Search anything...">
+          <kbd>⌘ K</kbd>
+        </label>
+
+        <button
+          class="top-icon notification-button"
+          id="notificationButton"
+          aria-label="Refresh dashboard">
+          ♧<i></i>
+        </button>
+
+        <div class="top-profile">
+          <div class="profile-avatar">A</div>
+
+          <div>
+            <strong id="adminName">Admin</strong>
+            <span>Administrator</span>
+          </div>
+
+          <button id="logoutButton" title="Sign out">⌄</button>
+        </div>
+
+      </div>
+    </header>
+
+    <section class="dashboard-content">
+
+      <div class="page-heading">
+        <div>
+          <div class="eyebrow">OVERVIEW</div>
+          <h1>Dashboard Overview</h1>
+          <p>Here's what's happening across your sales operations.</p>
+        </div>
+
+        <button class="date-filter" id="dateFilter">
+          <span>▦</span>
+          October 1 – October 31, 2026
+          <b>⌄</b>
+        </button>
+      </div>
+
+      <!-- KPI CARDS -->
+
+      
+<!-- KPI CARDS -->
+
+<div class="kpi-grid">
+
+  <!-- TOTAL LEADS -->
+  <article class="kpi-card"
+           data-dashboard-link="leads.html"
+           role="link"
+           tabindex="0">
+
+    <div class="kpi-top">
+      <span>Total Leads</span>
+      <span class="kpi-symbol orange">♙</span>
+    </div>
+
+    <div class="kpi-number">0</div>
+
+    <div class="kpi-foot">
+      <span class="trend positive">—</span>
+      <span>Saved records</span>
+    </div>
+
+  </article>
+
+  <!-- TOTAL MERCHANTS -->
+  <article class="kpi-card kpi-highlight"
+           data-dashboard-link="merchants.html"
+           role="link"
+           tabindex="0">
+
+    <div class="kpi-top">
+      <span>Total Merchants</span>
+      <span class="kpi-symbol white">▤</span>
+    </div>
+
+    <div class="kpi-number">0</div>
+
+    <div class="kpi-foot">
+      <span class="trend light">—</span>
+      <span>Saved records</span>
+    </div>
+
+  </article>
+
+  <!-- ACTIVE APPLICATIONS -->
+  <article class="kpi-card"
+           data-dashboard-link="applications.html"
+           role="link"
+           tabindex="0">
+
+    <div class="kpi-top">
+      <span>Active Applications</span>
+      <span class="kpi-symbol gold">▧</span>
+    </div>
+
+    <div class="kpi-number">0</div>
+
+    <div class="kpi-foot">
+      <span class="trend negative">—</span>
+      <span>Pending applications</span>
+    </div>
+
+  </article>
+
+  <!-- SALES THIS MONTH -->
+  <article class="kpi-card"
+           data-dashboard-link="targets.html"
+           role="link"
+           tabindex="0">
+
+    <div class="kpi-top">
+      <span>Sales This Month</span>
+      <span class="kpi-symbol navy">↗</span>
+    </div>
+
+    <div class="kpi-number">$0</div>
+
+    <div class="kpi-foot">
+      <span class="trend positive">—</span>
+      <span>Target data</span>
+    </div>
+
+  </article>
+
+</div>
+;
+
+      <!-- QUICK ACTIONS -->
+
+      <div class="panel dashboard-quick-actions"
+     style="display:flex;gap:10px;flex-wrap:wrap;padding:16px;margin-bottom:18px;align-items:center">
+
+  <strong style="margin-right:8px">Quick Actions</strong>
+
+  <a href="add-lead.html" class="settings-save" style="text-decoration:none">
+    + Add Lead
+  </a>
+
+  <a href="leads.html" class="settings-reset" style="text-decoration:none">
+    View Leads
+  </a>
+
+  <a href="merchants.html" class="settings-reset" style="text-decoration:none">
+    View Merchants
+  </a>
+
+  <a href="applications.html" class="settings-reset" style="text-decoration:none">
+    Applications
+  </a>
+
+  <a href="attendance.html" class="settings-reset" style="text-decoration:none">
+    Attendance
+  </a>
+
+  <a href="reports.html" class="settings-reset" style="text-decoration:none">
+    Reports
+  </a>
+
+</div>
+      <!-- TOP DASHBOARD GRID -->
+
+      <div class="dashboard-grid dashboard-grid-top">
+
+        <article class="panel lead-trend-panel">
+
+          <div class="panel-heading">
+            <div>
+              <h2>Lead Trend</h2>
+              <p>Lead acquisition over the selected period</p>
+            </div>
+
+            <div class="segmented">
+              <button>7D</button>
+              <button>30D</button>
+              <button>3M</button>
+              <button class="selected">6M</button>
+              <button>1Y</button>
+            </div>
+          </div>
+
+          <div class="chart-legend">
+            <span><i class="legend-orange"></i>New leads</span>
+            <span><i class="legend-gold"></i>Converted leads</span>
+          </div>
+
+          <div class="line-chart">
+
+            <div class="y-labels">
+              <span>600</span>
+              <span>450</span>
+              <span>300</span>
+              <span>150</span>
+              <span>0</span>
+            </div>
+
+            <div class="plot">
+
+              <div class="grid-lines">
+                <i></i><i></i><i></i><i></i><i></i>
+              </div>
+
+              <svg viewBox="0 0 700 220"
+                   preserveAspectRatio="none"
+                   aria-label="Lead trend chart">
+
+                <defs>
+                  <linearGradient id="leadFill"
+                    x1="0" x2="0" y1="0" y2="1">
+
+                    <stop offset="0"
+                      stop-color="#fe5a01"
+                      stop-opacity=".20"/>
+
+                    <stop offset="1"
+                      stop-color="#fe5a01"
+                      stop-opacity="0"/>
+                  </linearGradient>
+                </defs>
+
+                <path class="area-path"
+                  d="M0 170 C35 160 55 125 90 142 S145 150 180 120 S235 105 270 122 S325 137 360 80 S415 70 450 105 S505 130 540 94 S595 125 630 64 S675 58 700 30 L700 220 L0 220Z"/>
+
+                <path class="main-path"
+                  d="M0 170 C35 160 55 125 90 142 S145 150 180 120 S235 105 270 122 S325 137 360 80 S415 70 450 105 S505 130 540 94 S595 125 630 64 S675 58 700 30"/>
+
+                <path class="secondary-path"
+                  d="M0 195 C35 188 55 175 90 181 S145 180 180 170 S235 164 270 176 S325 180 360 150 S415 145 450 160 S505 175 540 151 S595 167 630 138 S675 130 700 118"/>
+
+                <circle cx="360" cy="80" r="5" class="chart-point"/>
+
+              </svg>
+
+            </div>
+
+            <div class="x-labels">
+              <span>May</span>
+              <span>Jun</span>
+              <span>Jul</span>
+              <span>Aug</span>
+              <span>Sep</span>
+              <span>Oct</span>
+            </div>
+
+          </div>
+
+        </article>
+
+        <!-- LEAD SOURCES -->
+
+        <article class="panel source-panel">
+
+          <div class="panel-heading">
+            <div>
+              <h2>Lead Sources</h2>
+              <p>Where your leads are coming from</p>
+            </div>
+
+            <button class="more-button">···</button>
+          </div>
+
+          <div class="source-content">
+
+            <div class="donut-chart">
+              <div>
+                <strong>0</strong>
+                <span>Total leads</span>
+              </div>
+            </div>
+
+            <div class="source-legend">
+
+              <div>
+                <i class="source-dot dot-orange"></i>
+                <span>Cold Calling</span>
+                <strong>0%</strong>
+              </div>
+
+              <div>
+                <i class="source-dot dot-gold"></i>
+                <span>Referral</span>
+                <strong>0%</strong>
+              </div>
+
+              <div>
+                <i class="source-dot dot-teal"></i>
+                <span>Online Form</span>
+                <strong>0%</strong>
+              </div>
+
+              <div>
+                <i class="source-dot dot-blue"></i>
+                <span>Trade Show</span>
+                <strong>0%</strong>
+              </div>
+
+              <div>
+                <i class="source-dot dot-purple"></i>
+                <span>Other</span>
+                <strong>0%</strong>
+              </div>
+
+            </div>
+
+          </div>
+
+        </article>
+
+      </div>
+
+      <!-- BOTTOM DASHBOARD GRID -->
+
+      <div class="dashboard-grid dashboard-grid-bottom">
+
+        <article class="panel pipeline-panel">
+
+          <div class="panel-heading">
+            <div>
+              <h2>Lead Pipeline</h2>
+              <p>Weekly lead activity</p>
+            </div>
+
+            <button class="more-button">···</button>
+          </div>
+
+          <div class="pipeline-legend">
+            <span><i class="legend-orange"></i>Leads</span>
+            <span><i class="legend-gold"></i>Contacted</span>
+          </div>
+
+          <div class="bar-chart">
+
+            <div class="bar-column">
+              <div class="bar" style="height:68%"></div>
+              <span>Mon</span>
+            </div>
+
+            <div class="bar-column">
+              <div class="bar" style="height:82%"></div>
+              <span>Tue</span>
+            </div>
+
+            <div class="bar-column">
+              <div class="bar" style="height:57%"></div>
+              <span>Wed</span>
+            </div>
+
+            <div class="bar-column">
+              <div class="bar" style="height:91%"></div>
+              <span>Thu</span>
+            </div>
+
+            <div class="bar-column">
+              <div class="bar" style="height:73%"></div>
+              <span>Fri</span>
+            </div>
+
+            <div class="bar-column">
+              <div class="bar" style="height:62%"></div>
+              <span>Sat</span>
+            </div>
+
+            <div class="bar-column">
+              <div class="bar" style="height:86%"></div>
+              <span>Sun</span>
+            </div>
+
+          </div>
+
+        </article>
+
+        <!-- STATUS -->
+
+        <article class="panel status-panel">
+
+          <div class="panel-heading">
+            <div>
+              <h2>Lead Status by Stage</h2>
+              <p>Current lead distribution</p>
+            </div>
+
+            <button class="more-button">···</button>
+          </div>
+
+          <div class="status-list">
+
+            <div class="status-item">
+              <div>
+                <strong>New</strong>
+                <span>0 <b>0%</b></span>
+              </div>
+              <div class="progress">
+                <i style="width:0%;background:#fe5a01"></i>
+              </div>
+            </div>
+
+            <div class="status-item">
+              <div>
+                <strong>Contacted</strong>
+                <span>0 <b>0%</b></span>
+              </div>
+              <div class="progress">
+                <i style="width:0%;background:#ffb900"></i>
+              </div>
+            </div>
+
+            <div class="status-item">
+              <div>
+                <strong>Interested</strong>
+                <span>0 <b>0%</b></span>
+              </div>
+              <div class="progress">
+                <i style="width:0%;background:#2eb8a6"></i>
+              </div>
+            </div>
+
+            <div class="status-item">
+              <div>
+                <strong>Negotiation</strong>
+                <span>0 <b>0%</b></span>
+              </div>
+              <div class="progress">
+                <i style="width:0%;background:#5b8def"></i>
+              </div>
+            </div>
+
+            <div class="status-item">
+              <div>
+                <strong>Closed Won</strong>
+                <span>0 <b>0%</b></span>
+              </div>
+              <div class="progress">
+                <i style="width:0%;background:#43b581"></i>
+              </div>
+            </div>
+
+          </div>
+
+        </article>
+
+        <!-- AGENT PERFORMANCE -->
+
+        <article class="panel agents-panel">
+
+          <div class="panel-heading">
+            <div>
+              <h2>Top Agent Performance</h2>
+              <p>Leading sales agents this month</p>
+            </div>
+
+            <a href="reports.html" class="view-all">View all →</a>
+          </div>
+
+          <div class="agent-table-wrap">
+
+            <table class="agent-table">
+
+              <thead>
+                <tr>
+                  <th>Agent</th>
+                  <th>Leads</th>
+                  <th>Deals</th>
+                  <th>Target</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                <tr>
+                  <td colspan="4">Loading agent data...</td>
+                </tr>
+              </tbody>
+
+            </table>
+
+          </div>
+
+        </article>
+
+      </div>
+
+      <div class="demo-disclaimer">
+        Dashboard metrics are calculated from data saved in your CRM browser storage.
+      </div>
+
+    </section>
+
+  </main>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="../../js/navigation.js"></script>
+<script src="../../js/admin-dashboard.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Management | PinnaPay CRM</title>
+
+    <link rel="stylesheet" href="../../css/global.css">
+    <link rel="stylesheet" href="../../css/dashboard.css">
+    <link rel="stylesheet" href="../../css/users.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<div class="app-shell">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+        <div class="brand-lockup sidebar-brand">
+            <img src="../../assets/pinnapay-mark.png" alt="PinnaPay">
+            <div class="brand-text">
+                <strong>PinnaPay</strong>
+                <span>CRM PLATFORM</span>
+            </div>
+        </div>
+
+        <div class="nav-caption">MAIN MENU</div>
+
+        <nav class="side-nav">
+
+    <div class="nav-caption">WORKSPACE</div>
+
+    <a href="dashboard.html" class="nav-link">
+        <span class="nav-icon">▦</span>
+        <span>Dashboard</span>
+    </a>
+
+    <a href="leads.html" class="nav-link">
+        <span class="nav-icon">♧</span>
+        <span>Leads</span>
+    </a>
+
+    <a href="merchants.html" class="nav-link">
+        <span class="nav-icon">▣</span>
+        <span>Merchants</span>
+    </a>
+
+    <a href="pos-devices.html" class="nav-link">
+        <span class="nav-icon">▤</span>
+        <span>POS Devices</span>
+    </a>
+
+    <a href="applications.html" class="nav-link">
+        <span class="nav-icon">▧</span>
+        <span>Applications</span>
+    </a>
+
+
+    <div class="nav-caption">TEAM OPERATIONS</div>
+
+    <a href="attendance.html" class="nav-link">
+        <span class="nav-icon">◷</span>
+        <span>Attendance</span>
+    </a>
+
+    <a class="nav-link" href="#" data-placeholder-module="Dialpad Reports">
+        <span class="nav-icon">▤</span>
+        <span>Dialpad Reports</span>
+    </a>
+
+    <a href="targets.html" class="nav-link">
+        <span class="nav-icon">◎</span>
+        <span>Targets & Performance</span>
+    </a>
+
+    <a href="announcements.html" class="nav-link">
+        <span class="nav-icon">♢</span>
+        <span>Announcements</span>
+    </a>
+
+    <a href="chat.html" class="nav-link">
+        <span class="nav-icon">◉</span>
+        <span>Team Chat</span>
+    </a>
+
+
+    <div class="nav-caption">ADMINISTRATION</div>
+
+    <a href="reports.html" class="nav-link">
+        <span class="nav-icon">▥</span>
+        <span>Reports</span>
+    </a>
+
+    <a href="users.html" class="nav-link active">
+        <span class="nav-icon">♙</span>
+        <span>User Management</span>
+    </a>
+
+    <a href="settings.html" class="nav-link">
+        <span class="nav-icon">⚙</span>
+        <span>Settings</span>
+    </a>
+
+</nav>
+
+        <div class="sidebar-bottom">
+            <div class="sidebar-bottom-inner">
+                <div class="sidebar-bottom-icon">◈</div>
+                <div>
+                    <strong>PinnaPay CRM</strong>
+                    <small>Sales Management</small>
+                </div>
+            </div>
+        </div>
+
+    </aside>
+
+    <!-- MAIN AREA -->
+    <main class="main-area">
+
+        <!-- TOPBAR -->
+        <header class="topbar">
+
+            <div class="breadcrumb">
+                <span>Dashboard</span>
+                <span class="breadcrumb-separator">/</span>
+                <strong>User Management</strong>
+            </div>
+
+            <div class="topbar-actions">
+
+                <div class="global-search">
+                    <span>⌕</span>
+                    <input type="text" placeholder="Search..." id="globalSearch">
+                </div>
+
+                <button class="notification-button" type="button">
+                    ♧
+                </button>
+
+                <div class="top-profile">
+                    <div class="profile-avatar">AD</div>
+                    <div class="profile-info">
+                        <strong>Administrator</strong>
+                        <span>Admin</span>
+                    </div>
+                </div>
+
+            </div>
+
+        </header>
+
+        <!-- CONTENT -->
+        <section class="dashboard-content users-content">
+
+            <div class="page-heading users-heading">
+
+                <div>
+                    <div class="eyebrow">TEAM & ACCESS CONTROL</div>
+                    <h1>User Management</h1>
+                    <p>Manage team members, roles and individual access permissions.</p>
+                </div>
+
+                <button class="primary-button" id="addUserBtn">
+                    <span>＋</span> Add User
+                </button>
+
+            </div>
+
+            <!-- STATS -->
+            <div class="users-stats">
+
+                <div class="user-stat-card">
+                    <div class="stat-top">
+                        <span>Total Users</span>
+                        <div class="stat-icon orange">♙</div>
+                    </div>
+                    <h2 id="totalUsers">0</h2>
+                    <small>All registered team members</small>
+                </div>
+
+                <div class="user-stat-card">
+                    <div class="stat-top">
+                        <span>Active Users</span>
+                        <div class="stat-icon green">✓</div>
+                    </div>
+                    <h2 id="activeUsers">0</h2>
+                    <small>Currently active accounts</small>
+                </div>
+
+                <div class="user-stat-card">
+                    <div class="stat-top">
+                        <span>Managers</span>
+                        <div class="stat-icon blue">♧</div>
+                    </div>
+                    <h2 id="managerUsers">0</h2>
+                    <small>Management accounts</small>
+                </div>
+
+                <div class="user-stat-card">
+                    <div class="stat-top">
+                        <span>Agents</span>
+                        <div class="stat-icon gold">♙</div>
+                    </div>
+                    <h2 id="agentUsers">0</h2>
+                    <small>Sales team accounts</small>
+                </div>
+
+            </div>
+
+            <!-- USER LIST -->
+            <div class="users-panel">
+
+                <div class="users-panel-header">
+
+                    <div>
+                        <h2>Team Members</h2>
+                        <p>Manage user accounts and permissions.</p>
+                    </div>
+
+                    <div class="user-filters">
+
+                        <input type="text"
+                               id="userSearch"
+                               placeholder="Search name or email">
+
+                        <select id="roleFilter">
+                            <option value="all">All Roles</option>
+                            <option value="Admin">Admin</option>
+                            <option value="Manager">Manager</option>
+                            <option value="Agent">Agent</option>
+                        </select>
+
+                        <select id="statusFilter">
+                            <option value="all">All Status</option>
+                            <option value="Active">Active</option>
+                            <option value="Inactive">Inactive</option>
+                        </select>
+
+                    </div>
+
+                </div>
+
+                <div class="users-table-wrap">
+
+                    <table class="users-table">
+
+                        <thead>
+                            <tr>
+                                <th>USER</th>
+                                <th>ROLE</th>
+                                <th>STATUS</th>
+                                <th>PERMISSIONS</th>
+                                <th>CREATED</th>
+                                <th>ACTIONS</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="usersTableBody"></tbody>
+
+                    </table>
+
+                </div>
+
+                <div class="users-empty" id="usersEmpty">
+                    <div class="empty-icon">♙</div>
+                    <h3>No users found</h3>
+                    <p>Add a user or adjust your search filters.</p>
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+<!-- USER MODAL -->
+<div class="user-modal-overlay" id="userModalOverlay">
+
+    <div class="user-modal">
+
+        <div class="user-modal-header">
+
+            <div>
+                <h2 id="modalTitle">Add New User</h2>
+                <p>Create an account and configure its permissions.</p>
+            </div>
+
+            <button class="modal-close" id="closeUserModal">×</button>
+
+        </div>
+
+        <form id="userForm">
+
+            <input type="hidden" id="userId">
+
+            <div class="user-form-grid">
+
+                <div class="form-field">
+                    <label>Full Name</label>
+                    <input type="text" id="userName" required placeholder="Enter full name">
+                </div>
+
+                <div class="form-field">
+                    <label>Email Address</label>
+                    <input type="email" id="userEmail" required placeholder="Enter email address">
+                </div>
+
+                <div class="form-field">
+                    <label>Role</label>
+                    <select id="userRole" required>
+                        <option value="Agent">Agent</option>
+                        <option value="Manager">Manager</option>
+                        <option value="Admin">Admin</option>
+                    </select>
+                </div>
+
+                <div class="form-field">
+                    <label>Status</label>
+                    <select id="userStatus">
+                        <option value="Active">Active</option>
+                        <option value="Inactive">Inactive</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <div class="permissions-section">
+
+                <div class="permissions-heading">
+
+                    <div>
+                        <h3>Module Permissions</h3>
+                        <p>Customize access for this specific user.</p>
+                    </div>
+
+                    <button type="button" class="reset-permissions-btn" id="resetPermissions">
+                        Reset to Role Defaults
+                    </button>
+
+                </div>
+
+                <div class="permissions-legend">
+                    <span>Module</span>
+                    <span>View</span>
+                    <span>Create</span>
+                    <span>Edit</span>
+                    <span>Delete</span>
+                    <span>Export</span>
+                </div>
+
+                <div id="permissionsGrid" class="permissions-grid"></div>
+
+            </div>
+
+            <div class="user-modal-footer">
+
+                <button type="button" class="secondary-button" id="cancelUserModal">
+                    Cancel
+                </button>
+
+                <button type="submit" class="primary-button" id="saveUserBtn">
+                    Save User
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="usersToast"></div>
+
+<script src="../../js/navigation.js"></script>
+<script src="../../js/users.js"></script>
+
+</body>
+</html>

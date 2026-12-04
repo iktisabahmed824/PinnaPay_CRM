@@ -1,0 +1,405 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Targets & Performance | PinnaPay</title>
+
+    <link rel="stylesheet" href="../../css/global.css">
+    <link rel="stylesheet" href="../../css/dashboard.css">
+    <link rel="stylesheet" href="../../css/targets.css">
+</head>
+<body>
+
+<div class="app-shell">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <a class="brand-lockup" href="../../index.html">
+        <img src="../../assets/pinnapay-mark.png" alt="PinnaPay">
+        <span><strong>PinnaPay</strong><small>POS SALES CRM</small></span>
+      </a>
+
+      <div class="nav-label">WORKSPACE</div>
+
+      <nav class="side-nav">
+        <a class="nav-link" href="dashboard.html">
+            <span class="nav-icon">▦</span>Dashboard
+        </a>
+
+        <a class="nav-link" href="leads.html">
+            <span class="nav-icon">♙</span>Leads
+        </a>
+
+        <a class="nav-link" href="merchants.html">
+            <span class="nav-icon">▤</span>Merchants
+        </a>
+
+        <a class="nav-link" href="pos-devices.html">
+            <span class="nav-icon">▣</span>POS Devices
+        </a>
+
+        <a class="nav-link" href="applications.html">
+            <span class="nav-icon">▧</span>Applications
+        </a>
+
+        <div class="nav-divider"></div>
+        <div class="nav-label">TEAM OPERATIONS</div>
+
+        <a class="nav-link" href="attendance.html">
+            <span class="nav-icon">◷</span>Attendance
+        </a>
+
+        <a class="nav-link" href="#" data-placeholder-module="Dialpad Reports">
+            <span class="nav-icon">◉</span>Dialpad Reports
+        </a>
+        
+        <a class="nav-link active" href="targets.html">
+            <span class="nav-icon">◎</span>Targets &amp; Performance
+        </a>
+
+        <a class="nav-link" href="announcements.html">
+            <span class="nav-icon">♢</span>Announcements
+        </a>
+
+        <a class="nav-link" href="chat.html">
+            <span class="nav-icon">▱</span>Team Chat
+        </a>
+
+        <div class="nav-divider"></div>
+        <div class="nav-label">ADMINISTRATION</div>
+
+        <a class="nav-link" href="reports.html">
+            <span class="nav-icon">▥</span>Reports
+        </a>
+
+        <a class="nav-link" href="users.html">
+            <span class="nav-icon">♧</span>User Management
+        </a>
+
+        <a class="nav-link" href="settings.html">
+            <span class="nav-icon">⚙</span>Settings
+        </a>
+      </nav>
+
+      <div class="sidebar-user">
+        <div class="avatar">A</div>
+        <div>
+            <b>Admin Workspace</b>
+            <small>All company data</small>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN AREA -->
+    <main class="main-area">
+
+        <!-- TOPBAR -->
+        <header class="topbar">
+          <div class="crumb">
+            Workspace <b>/</b>
+            <strong>Targets &amp; Performance</strong>
+          </div>
+
+          <div class="top-actions">
+            <div class="admin-chip">
+                <span class="avatar small">A</span>
+                <span>
+                    <b>Admin</b>
+                    <small>Administrator</small>
+                </span>
+            </div>
+          </div>
+        </header>
+
+        <section class="targets-content">
+
+            <!-- PAGE HEADER -->
+            <div class="targets-page-header">
+                <div>
+                    <div class="eyebrow">TEAM OPERATIONS</div>
+                    <h1>Targets & Performance</h1>
+                    <p>Track team targets, achievements and sales performance.</p>
+                </div>
+
+                <button class="target-primary-btn" id="addTargetButton">
+                    <span>＋</span> Assign Target
+                </button>
+            </div>
+
+            <!-- FILTERS -->
+            <div class="targets-filter-bar">
+
+                <div class="target-filter-group">
+                    <label for="targetMonthFilter">Month</label>
+                    <input type="month" id="targetMonthFilter">
+                </div>
+
+                <div class="target-filter-group">
+                    <label for="targetMetricFilter">Performance Metric</label>
+                    <select id="targetMetricFilter">
+                        <option value="merchants">Merchants</option>
+                        <option value="leads">Leads</option>
+                        <option value="deals">Deals Closed</option>
+                        <option value="salesValue">Sales Value</option>
+                    </select>
+                </div>
+
+                <div class="target-filter-group target-search-group">
+                    <label for="targetSearch">Search Agent</label>
+                    <input type="text" id="targetSearch"
+                           placeholder="Search employee...">
+                </div>
+
+                <button class="target-secondary-btn" id="clearTargetFilters">
+                    Clear Filters
+                </button>
+            </div>
+
+            <!-- SUMMARY CARDS -->
+            <div class="target-summary-grid">
+
+                <div class="target-summary-card">
+                    <div class="target-summary-top">
+                        <span>Total Team Target</span>
+                        <div class="target-summary-icon orange">◎</div>
+                    </div>
+                    <h2 id="totalTargetValue">0</h2>
+                    <span class="target-summary-sub" id="totalTargetLabel">
+                        Merchants target
+                    </span>
+                </div>
+
+                <div class="target-summary-card">
+                    <div class="target-summary-top">
+                        <span>Achieved</span>
+                        <div class="target-summary-icon green">✓</div>
+                    </div>
+                    <h2 id="totalAchievedValue">0</h2>
+                    <span class="target-summary-sub">Total achieved</span>
+                </div>
+
+                <div class="target-summary-card">
+                    <div class="target-summary-top">
+                        <span>Remaining</span>
+                        <div class="target-summary-icon blue">↗</div>
+                    </div>
+                    <h2 id="totalRemainingValue">0</h2>
+                    <span class="target-summary-sub">Target remaining</span>
+                </div>
+
+                <div class="target-summary-card">
+                    <div class="target-summary-top">
+                        <span>Achievement</span>
+                        <div class="target-summary-icon gold">%</div>
+                    </div>
+                    <h2 id="totalAchievementPercent">0%</h2>
+                    <div class="target-progress-track">
+                        <div class="target-progress-fill"
+                             id="teamProgressFill"></div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- LEADERBOARD -->
+            <section class="target-section-card">
+
+                <div class="target-section-header">
+                    <div>
+                        <h2>Performance Leaderboard</h2>
+                        <p>Ranked according to selected performance metric.</p>
+                    </div>
+                </div>
+
+                <div class="leaderboard-list" id="leaderboardList"></div>
+
+                <div class="leaderboard-empty hidden"
+                     id="leaderboardEmpty">
+                    No performance data available for this month.
+                </div>
+
+            </section>
+
+            <!-- TARGET TABLE -->
+            <section class="target-section-card">
+
+                <div class="target-section-header">
+                    <div>
+                        <h2>Employee Targets</h2>
+                        <p>Assigned targets and actual employee performance.</p>
+                    </div>
+
+                    <span class="target-record-count" id="targetRecordCount">
+                        0 records
+                    </span>
+                </div>
+
+                <div class="targets-table-wrapper">
+
+                    <table class="targets-table">
+
+                        <thead>
+                            <tr>
+                                <th>Employee</th>
+                                <th>Month</th>
+                                <th>Leads</th>
+                                <th>Merchants</th>
+                                <th>Deals</th>
+                                <th>Sales Value</th>
+                                <th>Selected Metric</th>
+                                <th>Achievement</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="targetsTableBody"></tbody>
+
+                    </table>
+
+                </div>
+
+                <div class="targets-empty hidden" id="targetsEmpty">
+                    <div class="targets-empty-icon">◎</div>
+                    <h3>No Targets Found</h3>
+                    <p>Assign a monthly target to start tracking performance.</p>
+
+                    <button class="target-primary-btn"
+                            id="emptyAddTargetButton">
+                        Assign Target
+                    </button>
+                </div>
+
+                <div class="targets-table-footer" id="targetsTableFooter">
+                    Showing 0 records
+                </div>
+
+            </section>
+
+        </section>
+
+    </main>
+</div>
+
+<!-- TARGET MODAL -->
+<div class="target-modal-overlay hidden" id="targetModalOverlay">
+
+    <div class="target-modal">
+
+        <div class="target-modal-header">
+            <div>
+                <h2 id="targetModalTitle">Assign Monthly Target</h2>
+                <p>Set monthly goals and record employee performance.</p>
+            </div>
+
+            <button class="target-close-btn" id="closeTargetModal">×</button>
+        </div>
+
+        <form id="targetForm">
+
+            <div class="target-form-grid">
+
+                <div class="target-form-group full-width">
+                    <label for="targetEmployeeName">Employee Name *</label>
+                    <input type="text" id="targetEmployeeName"
+                           placeholder="Enter employee name" required>
+                </div>
+
+                <div class="target-form-group">
+                    <label for="targetEmployeeId">Employee ID</label>
+                    <input type="text" id="targetEmployeeId"
+                           placeholder="Employee ID">
+                </div>
+
+                <div class="target-form-group">
+                    <label for="targetFormMonth">Target Month *</label>
+                    <input type="month" id="targetFormMonth" required>
+                </div>
+
+                <div class="target-form-group">
+                    <label for="targetLeads">Leads Target</label>
+                    <input type="number" id="targetLeads"
+                           min="0" value="0">
+                </div>
+
+                <div class="target-form-group">
+                    <label for="achievedLeads">Leads Achieved</label>
+                    <input type="number" id="achievedLeads"
+                           min="0" value="0">
+                </div>
+
+                <div class="target-form-group">
+                    <label for="targetMerchants">Merchant Target</label>
+                    <input type="number" id="targetMerchants"
+                           min="0" value="0">
+                </div>
+
+                <div class="target-form-group">
+                    <label for="achievedMerchants">Merchants Achieved</label>
+                    <input type="number" id="achievedMerchants"
+                           min="0" value="0">
+                </div>
+
+                <div class="target-form-group">
+                    <label for="targetDeals">Deals Target</label>
+                    <input type="number" id="targetDeals"
+                           min="0" value="0">
+                </div>
+
+                <div class="target-form-group">
+                    <label for="achievedDeals">Deals Achieved</label>
+                    <input type="number" id="achievedDeals"
+                           min="0" value="0">
+                </div>
+
+                <div class="target-form-group">
+                    <label for="targetSalesValue">Sales Value Target ($)</label>
+                    <input type="number" id="targetSalesValue"
+                           min="0" step="0.01" value="0">
+                </div>
+
+                <div class="target-form-group">
+                    <label for="achievedSalesValue">Sales Value Achieved ($)</label>
+                    <input type="number" id="achievedSalesValue"
+                           min="0" step="0.01" value="0">
+                </div>
+
+                <div class="target-form-group full-width">
+                    <label for="targetRemarks">Remarks</label>
+                    <textarea id="targetRemarks"
+                              placeholder="Optional notes..."
+                              rows="3"></textarea>
+                </div>
+
+            </div>
+
+            <!-- MODAL FOOTER -->
+            <div class="target-modal-footer">
+
+                <button type="button"
+                        class="target-secondary-btn"
+                        id="cancelTargetForm">
+                    Cancel
+                </button>
+
+                <button type="submit" class="target-primary-btn">
+                    Save Target
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+</div>
+
+<!-- TOAST -->
+<div class="target-toast" id="targetToast"></div>
+
+<script src="../../js/navigation.js"></script>
+<script src="../../js/targets.js"></script>
+
+</body>
+</html>

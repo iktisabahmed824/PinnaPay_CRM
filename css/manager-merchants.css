@@ -1,0 +1,32 @@
+
+/* PINNAPAY CRM - MANAGER MERCHANTS */
+
+.merchant-detail-link {
+  color: #14213d;
+  text-decoration: none;
+  transition: color .2s ease;
+}
+
+.merchant-detail-link:hover {
+  color: #fe5a01;
+}
+
+#merchantAgentFilter {
+  min-width: 155px;
+}
+
+#merchantAgent {
+  cursor: pointer;
+}
+
+.merchant-action-btn:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 650px) {
+  #merchantAgentFilter {
+    flex: 1;
+    min-width: 0;
+  }
+}

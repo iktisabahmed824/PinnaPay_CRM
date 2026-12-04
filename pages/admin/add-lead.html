@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Add New Lead | PinnaPay CRM</title>
+  <link rel="stylesheet" href="../../css/leads.css">
+</head>
+<body>
+
+<div class="app-shell">
+
+  <aside class="sidebar">
+    <a class="brand-lockup" href="dashboard.html">
+      <img src="../../assets/pinnapay-mark.png" alt="PinnaPay">
+      <span>
+        <strong>PinnaPay</strong>
+        <small>POS SALES CRM</small>
+      </span>
+    </a>
+
+    <nav class="side-nav">
+      <a href="dashboard.html">▦　Dashboard</a>
+      <a class="active" href="leads.html">♙　Leads</a>
+      <a href="merchants.html">▤　Merchants</a>
+      <a href="pos-devices.html">▣　POS Devices</a>
+      <!-- <a href="#" data-soon="Offers">◇　Offers</a> -->
+      <a href="applications.html">▧　Applications</a>
+      <a href="attendance.html">▦　Attendance</a>
+      <a href="reports.html">▥　Reports</a>
+      <a href="settings.html">⚙　Settings</a>
+    </nav>
+
+    <div class="sidebar-user">
+      <div class="avatar">A</div>
+      <div>
+        <b>Admin Workspace</b>
+        <small>All company data</small>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main-area">
+
+    <header class="topbar">
+      <div class="crumb">
+        <a href="leads.html">Leads</a>
+        <b>/</b>
+        <strong>Add New Lead</strong>
+      </div>
+
+      <div class="top-actions">
+        <div class="admin-chip">
+          <span class="avatar small">A</span>
+          <span>
+            <b>Admin</b>
+            <small>Administrator</small>
+          </span>
+        </div>
+
+        <button class="btn btn-quiet" id="logoutButton">
+          Sign out
+        </button>
+      </div>
+    </header>
+
+    <section class="content narrow-content">
+
+      <a class="back-link" href="leads.html">
+        ← Back to Leads
+      </a>
+
+      <div class="page-heading">
+        <div>
+          <h1>Add New Lead</h1>
+          <p>Add a new business lead to your sales pipeline</p>
+        </div>
+      </div>
+
+      <form id="leadForm" class="form-page">
+
+        <input type="hidden" id="leadId">
+
+        <!-- BUSINESS INFORMATION -->
+
+        <section class="form-section">
+          <h3>▣　Business Information</h3>
+
+          <div class="form-grid">
+
+            <label>
+              Business Name <em>*</em>
+              <input
+                id="businessName"
+                required
+                placeholder="e.g. Sunrise Mini Mart"
+              >
+            </label>
+
+            <label>
+              Business Type <em>*</em>
+              <select id="category" required>
+                <option value="">Select business type</option>
+                <option>Restaurant</option>
+                <option>Cafe</option>
+                <option>Mini Mart</option>
+                <option>Convenience Store</option>
+                <option>Retail</option>
+                <option>Grocery Store</option>
+                <option>Other</option>
+              </select>
+            </label>
+
+            <label class="wide">
+              Website
+              <input
+                id="website"
+                type="url"
+                placeholder="https://business.com"
+              >
+            </label>
+
+          </div>
+        </section>
+
+        <!-- CONTACT INFORMATION -->
+
+        <section class="form-section">
+          <h3>♙　Contact Information</h3>
+
+          <div class="form-grid">
+
+            <label>
+              Contact Person <em>*</em>
+              <input
+                id="contactName"
+                required
+                placeholder="e.g. John Miller"
+              >
+            </label>
+
+            <label>
+              Phone Number <em>*</em>
+              <input
+                id="phone"
+                required
+                placeholder="+1 (310) 555-0000"
+              >
+            </label>
+
+            <label>
+              Email Address
+              <input
+                id="email"
+                type="email"
+                placeholder="john@business.com"
+              >
+            </label>
+
+          </div>
+        </section>
+
+        <!-- LOCATION -->
+
+        <section class="form-section">
+          <h3>⌖　Location</h3>
+
+          <div class="form-grid">
+
+            <label class="wide">
+              Business Address
+              <input
+                id="address"
+                placeholder="Street address"
+              >
+            </label>
+
+            <label>
+              City <em>*</em>
+              <input
+                id="city"
+                required
+                placeholder="Los Angeles"
+              >
+            </label>
+
+            <label>
+              State <em>*</em>
+              <input
+                id="state"
+                required
+                value="CA"
+              >
+            </label>
+
+            <label>
+              ZIP Code
+              <input
+                id="zip"
+                placeholder="90001"
+              >
+            </label>
+
+            <label>
+              Country
+              <input
+                id="country"
+                value="USA"
+              >
+            </label>
+
+          </div>
+        </section>
+
+        <!-- LEAD DETAILS -->
+
+        <section class="form-section">
+          <h3>◇　Lead Details</h3>
+
+          <div class="form-grid">
+
+            <label>
+              Lead Source
+              <select id="source">
+                <option>Cold Calling</option>
+                <option>Referral</option>
+                <option>Website</option>
+                <option>Walk-in</option>
+                <option>Trade Show</option>
+                <option>Other</option>
+              </select>
+            </label>
+
+            <label>
+              Priority
+              <select id="priority">
+                <option>Medium</option>
+                <option>High</option>
+                <option>Low</option>
+              </select>
+            </label>
+
+            <label>
+              Assign To
+              <select id="assignedAgent">
+                <option value="">Select agent</option>
+                <option>Ali Shah</option>
+                <option>Muzammil Khan</option>
+                <option>Saad Ahmed</option>
+                <option>Hassan Raza</option>
+                <option>Farhan Nadeem</option>
+              </select>
+            </label>
+
+            <label>
+              Status
+              <select id="leadStatus">
+                <option>New</option>
+                <option>Assigned</option>
+                <option>Contacted</option>
+                <option>Interested</option>
+                <option>Follow-up</option>
+                <option>Negotiation</option>
+                <option>Application Submitted</option>
+                <option>Closed Won</option>
+                <option>Closed Lost</option>
+                <option>Not Interested</option>
+              </select>
+            </label>
+
+            <label class="wide">
+              Notes
+              <textarea
+                id="notes"
+                rows="4"
+                placeholder="Add initial call notes or business requirements..."
+              ></textarea>
+            </label>
+
+          </div>
+        </section>
+
+        <!-- OFFERED DEAL -->
+
+        <section class="form-section offer-form-section">
+
+          <h3>◇　Offered Deal / POS Offer</h3>
+
+          <p class="form-section-description">
+            Record the POS device, pricing and deal offered to this lead.
+          </p>
+
+          <div class="form-grid">
+
+            <label>
+              Offered POS Device
+              <select id="offeredDevice">
+                <option value="">Select device</option>
+                <option>Clover Flex</option>
+                <option>Clover Duo Station</option>
+                <option>Clover Solo Station</option>
+                <option>Clover Mini</option>
+                <option>Clover Pocket</option>
+                <option>Clover Kiosk</option>
+                <option>Other</option>
+              </select>
+            </label>
+
+            <label>
+              Device Quantity
+              <input
+                id="offeredQuantity"
+                type="number"
+                min="1"
+                placeholder="e.g. 1"
+              >
+            </label>
+
+            <label>
+              Monthly Lease ($)
+              <input
+                id="offeredLease"
+                type="number"
+                min="0"
+                step="0.01"
+                placeholder="e.g. 40.00"
+              >
+            </label>
+
+            <label>
+              Processing Rate (%)
+              <input
+                id="offeredRate"
+                type="number"
+                min="0"
+                step="0.01"
+                placeholder="e.g. 2.00"
+              >
+            </label>
+
+            <label>
+              Transaction Fee ($)
+              <input
+                id="offeredTransactionFee"
+                type="number"
+                min="0"
+                step="0.01"
+                placeholder="e.g. 0.10"
+              >
+            </label>
+
+            <label>
+              Surcharge / Other Fee
+              <input
+                id="offeredSurcharge"
+                placeholder="Amount or details"
+              >
+            </label>
+
+            <label class="wide">
+              Free Trial / Promotion
+              <input
+                id="offeredPromotion"
+                placeholder="e.g. 30 days free, waived setup fee"
+              >
+            </label>
+
+            <label class="wide">
+              Offer Details
+              <textarea
+                id="offeredDetails"
+                rows="3"
+                placeholder="Additional deal terms, discounts, conditions or other offered benefits..."
+              ></textarea>
+            </label>
+
+          </div>
+        </section>
+
+        <!-- REMARKS -->
+
+        <section class="form-section">
+          <h3>▤　Remarks</h3>
+
+          <div class="form-grid">
+
+            <label class="wide">
+              Agent Remarks
+              <textarea
+                id="remarks"
+                rows="4"
+                placeholder="Merchant requirements, objections, conversation details, special conditions or anything the agent wants to record..."
+              ></textarea>
+            </label>
+
+          </div>
+        </section>
+
+        
+        <!-- FOLLOW-UP -->
+
+        <section class="form-section followup-section">
+
+          <label class="check-label">
+            <input
+              type="checkbox"
+              id="createFollowup"
+              checked
+            >
+            Create a follow-up
+          </label>
+
+          <div class="form-grid followup-grid">
+
+            <label>
+              Follow-up Date & Time
+              <input
+                id="followupAt"
+                type="datetime-local"
+              >
+            </label>
+
+            <label>
+              Follow-up Note
+              <input
+                id="followupNote"
+                placeholder="Discuss pricing and device options"
+              >
+            </label>
+
+          </div>
+        </section>
+
+        <!-- FORM ACTIONS -->
+
+        <div class="form-actions">
+          <a class="btn btn-outline" href="leads.html">
+            Cancel
+          </a>
+
+          <button class="btn btn-primary" type="submit">
+            Save Lead
+          </button>
+        </div>
+
+      </form>
+
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="../../js/leads-table.js"></script>
+<script src="../../js/leads-form.js"></script>
+<script src="../../js/leads-import-export.js"></script>
+<script src="../../js/leads.js"></script>
+
+</body>
+</html>

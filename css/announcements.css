@@ -1,0 +1,456 @@
+
+/* =========================================
+   PINNAPAY ANNOUNCEMENTS
+   Uses existing global & dashboard layout
+========================================= */
+
+
+/* PAGE HEADING */
+
+.announcement-page-heading {
+    align-items: center;
+    gap: 20px;
+}
+
+.create-announcement-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: #FE5A01;
+    color: #fff;
+    border: none;
+    border-radius: 9px;
+    padding: 12px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: .2s ease;
+    white-space: nowrap;
+}
+
+.create-announcement-btn:hover {
+    background: #e94f00;
+    transform: translateY(-1px);
+}
+
+.create-announcement-btn span {
+    font-size: 19px;
+    line-height: 1;
+}
+
+
+/* KPI GRID */
+
+.announcement-kpi-grid {
+    margin-bottom: 22px;
+}
+
+.announcement-kpi-grid .kpi-card {
+    min-height: 120px;
+}
+
+
+/* PANELS */
+
+.announcement-panel {
+    margin-bottom: 22px;
+}
+
+.announcement-panel .panel-heading {
+    margin-bottom: 20px;
+}
+
+.announcement-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+
+/* ANNOUNCEMENT CARD */
+
+.announcement-card {
+    padding: 20px;
+    border: 1px solid var(--line, #e8edf3);
+    border-radius: 11px;
+    background: #fff;
+    transition: border-color .2s, box-shadow .2s;
+}
+
+.announcement-card:hover {
+    border-color: #ffd4bc;
+    box-shadow: 0 4px 14px rgba(20, 33, 61, .04);
+}
+
+.announcement-card.is-pinned {
+    background: #fffaf5;
+    border-color: #f6d9c6;
+    border-left: 3px solid #FE5A01;
+}
+
+.announcement-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 15px;
+}
+
+.announcement-card-title-wrap {
+    min-width: 0;
+}
+
+.announcement-card-title {
+    margin: 0;
+    color: #14213D;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.5;
+    word-break: break-word;
+}
+
+.announcement-main-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 9px;
+    background: #fff0e3;
+    color: #c64c00;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+.announcement-card-message {
+    margin: 14px 0 18px;
+    color: #667085;
+    font-size: 13px;
+    line-height: 1.8;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.announcement-card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.announcement-card-date {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: #8a94a6;
+    font-size: 12px;
+}
+
+.announcement-card-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.announcement-action-btn {
+    border: 1px solid #e5e9ef;
+    background: #fff;
+    color: #596579;
+    border-radius: 7px;
+    padding: 7px 11px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.announcement-action-btn:hover {
+    background: #fff4ed;
+    border-color: #ffd2b8;
+    color: #FE5A01;
+}
+
+.announcement-action-btn.delete:hover {
+    background: #fff1f1;
+    border-color: #ffd0d0;
+    color: #d92d20;
+}
+
+.announcement-action-btn.pin:hover {
+    background: #fff8e5;
+    border-color: #f5d58b;
+    color: #a97900;
+}
+
+
+/* EMPTY STATE */
+
+.announcement-empty {
+    text-align: center;
+    padding: 38px 20px;
+    border: 1px dashed #e1e7ef;
+    border-radius: 10px;
+    background: #fafbfd;
+}
+
+.announcement-empty-icon {
+    font-size: 30px;
+    margin-bottom: 12px;
+}
+
+.announcement-empty h3 {
+    font-size: 15px;
+    color: #14213D;
+    margin: 0 0 7px;
+}
+
+.announcement-empty p {
+    font-size: 12px;
+    color: #8a94a6;
+    margin: 0;
+}
+
+
+/* =========================================
+   MODAL
+========================================= */
+
+.announcement-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(15, 23, 42, .55);
+    backdrop-filter: blur(3px);
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.announcement-overlay.show {
+    display: flex;
+}
+
+.announcement-modal {
+    width: 100%;
+    max-width: 600px;
+    max-height: 92vh;
+    overflow-y: auto;
+    background: #fff;
+    border-radius: 15px;
+    padding: 26px;
+    box-shadow: 0 25px 70px rgba(0, 0, 0, .2);
+}
+
+.announcement-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.announcement-modal-header h2 {
+    color: #14213D;
+    font-size: 22px;
+    margin: 0 0 6px;
+}
+
+.announcement-modal-header p {
+    color: #7b8494;
+    font-size: 12px;
+    margin: 0;
+}
+
+.close-modal-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    border: none;
+    background: #f3f5f8;
+    color: #667085;
+    border-radius: 8px;
+    font-size: 23px;
+    cursor: pointer;
+}
+
+.close-modal-btn:hover {
+    background: #e9edf2;
+}
+
+
+/* FORM */
+
+.announcement-form-group {
+    margin-bottom: 20px;
+}
+
+.announcement-form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #14213D;
+}
+
+.announcement-form-group input,
+.announcement-form-group textarea {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid #e1e6ee;
+    border-radius: 9px;
+    padding: 12px 13px;
+    font-family: inherit;
+    font-size: 13px;
+    color: #14213D;
+    outline: none;
+    background: #fff;
+    transition: .2s;
+}
+
+.announcement-form-group textarea {
+    resize: vertical;
+    min-height: 140px;
+    line-height: 1.7;
+}
+
+.announcement-form-group input:focus,
+.announcement-form-group textarea:focus {
+    border-color: #FE5A01;
+    box-shadow: 0 0 0 3px rgba(254, 90, 1, .08);
+}
+
+
+/* PIN OPTION */
+
+.pin-checkbox-row {
+    background: #fff8ed;
+    border: 1px solid #f4e2c5;
+    border-radius: 10px;
+    padding: 15px;
+    margin-bottom: 25px;
+}
+
+.pin-label {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    cursor: pointer;
+}
+
+.pin-label input {
+    width: 17px;
+    height: 17px;
+    margin-top: 3px;
+    accent-color: #FE5A01;
+    cursor: pointer;
+}
+
+.pin-label strong {
+    display: block;
+    color: #14213D;
+    font-size: 12px;
+    margin-bottom: 5px;
+}
+
+.pin-label small {
+    display: block;
+    color: #8a94a6;
+    font-size: 11px;
+}
+
+
+/* MODAL FOOTER */
+
+.announcement-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.cancel-modal-btn,
+.publish-btn {
+    border: none;
+    border-radius: 8px;
+    padding: 11px 17px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.cancel-modal-btn {
+    background: #f2f4f7;
+    color: #596579;
+}
+
+.cancel-modal-btn:hover {
+    background: #e7eaf0;
+}
+
+.publish-btn {
+    background: #FE5A01;
+    color: #fff;
+}
+
+.publish-btn:hover {
+    background: #e94f00;
+}
+
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 900px) {
+    .announcement-page-heading {
+        align-items: flex-start;
+    }
+}
+
+@media (max-width: 600px) {
+
+    .announcement-page-heading {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .create-announcement-btn {
+        width: 100%;
+    }
+
+    .announcement-card-header {
+        flex-direction: column;
+    }
+
+    .announcement-card-footer {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .announcement-card-actions {
+        width: 100%;
+    }
+
+    .announcement-action-btn {
+        flex: 1;
+    }
+
+    .announcement-modal {
+        padding: 20px;
+    }
+
+    .announcement-modal-footer {
+        flex-direction: column-reverse;
+    }
+
+    .announcement-modal-footer button {
+        width: 100%;
+    }
+}

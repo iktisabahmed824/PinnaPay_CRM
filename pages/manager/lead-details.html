@@ -1,0 +1,47 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lead Details | PinnaPay Manager</title>
+
+  <link rel="stylesheet" href="../../css/global.css">
+  <link rel="stylesheet" href="../../css/dashboard.css">
+  <link rel="stylesheet" href="../../css/manager-dashboard.css">
+  <link rel="stylesheet" href="../../css/manager-lead-details.css">
+</head>
+<body>
+
+<div class="lead-details-page">
+
+  <header class="details-header">
+    <div>
+      <a href="leads.html" class="back-link">← Back to Leads</a>
+      <h1>Lead Details</h1>
+      <p>View complete information about this lead.</p>
+    </div>
+
+    <div class="header-actions">
+      <button class="btn-secondary" onclick="window.print()">Print Details</button>
+      <a href="leads.html" class="btn-primary">Back to Leads</a>
+    </div>
+  </header>
+
+  <main id="detailsContent">
+
+    <section class="details-card">
+      <div class="loading-state">Loading lead information...</div>
+    </section>
+
+  </main>
+
+  <div id="detailsToast" class="details-toast"></div>
+
+</div>
+
+<script src="../../js/permissions.js"></script>
+<script src="../../js/manager-lead-details.js"></script>
+
+</body>
+</html>

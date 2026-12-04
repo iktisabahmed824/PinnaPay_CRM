@@ -1,0 +1,13 @@
+/* Manager-only additions. Shared admin CSS is not modified. */
+.manager-content{max-width:1700px}.manager-date{color:#667085;font-size:12px;font-weight:600;padding:10px 13px;background:#fff;border:1px solid #e4e7ec;border-radius:8px}
+.manager-scope-note{display:flex;align-items:center;gap:8px;margin:-5px 0 16px;color:#667085;font-size:11px}.manager-scope-note span{color:#20a36b}
+.manager-kpi-grid .kpi-card{min-height:116px}.manager-top-grid{grid-template-columns:minmax(0,1.15fr) minmax(300px,.85fr)}.manager-bottom-grid{grid-template-columns:minmax(0,1fr)}
+.manager-status-list,.manager-team-list{padding-top:12px}.manager-status-row{margin:14px 0}.manager-status-meta{display:flex;justify-content:space-between;margin-bottom:7px;font-size:11px;color:#475467}.manager-status-meta strong{color:#344054}
+.manager-progress{height:8px;background:#f0f1f4;border-radius:20px;overflow:hidden}.manager-progress i{display:block;height:100%;border-radius:20px;background:#fe5a01}
+.manager-team-person{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #f1f2f4}.manager-team-person:last-child{border:0}
+.manager-team-avatar{width:32px;height:32px;display:grid;place-items:center;flex:0 0 32px;border-radius:50%;background:#fff0e7;color:#e65a12;font-size:11px;font-weight:800}
+.manager-team-person strong,.manager-team-person span{display:block}.manager-team-person strong{color:#344054;font-size:11px}.manager-team-person span{color:#98a2b3;font-size:10px;margin-top:3px}
+.manager-team-count{margin-left:auto;color:#667085;font-size:10px;white-space:nowrap}.manager-empty{color:#98a2b3;font-size:11px;padding:18px 0}
+.manager-alert{padding:18px;margin:20px;border:1px solid #f2c7a9;background:#fff8f3;color:#8c3c0b;border-radius:10px;font-size:13px}
+@media(max-width:1100px){.manager-top-grid{grid-template-columns:1fr}.manager-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.manager-content{padding:18px 14px}.manager-kpi-grid{grid-template-columns:1fr}.manager-date{display:none}.topbar{padding:0 14px}.global-search{display:none}}

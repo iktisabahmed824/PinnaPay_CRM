@@ -1,0 +1,386 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lead Details | PinnaPay CRM</title>
+  <link rel="stylesheet" href="../../css/leads.css">
+</head>
+<body>
+
+<div class="app-shell">
+
+  <aside class="sidebar">
+    <a class="brand-lockup" href="dashboard.html">
+      <img src="../../assets/pinnapay-mark.png" alt="PinnaPay">
+      <span>
+        <strong>PinnaPay</strong>
+        <small>POS SALES CRM</small>
+      </span>
+    </a>
+
+    <nav class="side-nav">
+      <a href="dashboard.html">▦　Dashboard</a>
+      <a class="active" href="leads.html">♙　Leads</a>
+      <a href="merchants.html">▤　Merchants</a>
+      <a href="pos-devices.html">▣　POS Devices</a>
+      <!--<a href="#" data-soon="Offers">◇　Offers</a> -->
+      <a href="applications.html">▧　Applications</a>
+      <a href="attendance.html">▦　Attendance</a>
+      <a href="reports.html">▥　Reports</a>
+      <a href="settings.html">⚙　Settings</a>
+    </nav>
+
+    <div class="sidebar-user">
+      <div class="avatar">A</div>
+      <div>
+        <b>Admin Workspace</b>
+        <small>All company data</small>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main-area">
+
+    <header class="topbar">
+      <div class="crumb">
+        <a href="leads.html">Leads</a>
+        <b>/</b>
+        <strong>Lead Details</strong>
+      </div>
+
+      <div class="top-actions">
+        <div class="admin-chip">
+          <span class="avatar small">A</span>
+          <span>
+            <b>Admin</b>
+            <small>Administrator</small>
+          </span>
+        </div>
+
+        <button class="btn btn-quiet" id="logoutButton">
+          Sign out
+        </button>
+      </div>
+    </header>
+
+    <section class="content">
+
+      <a class="back-link" href="leads.html">
+        ← Back to Leads
+      </a>
+
+      <div class="details-heading">
+        <div>
+          <h1>Lead Details</h1>
+          <p id="leadReference">Lead record</p>
+        </div>
+
+        <div class="heading-actions">
+          <a
+            class="btn btn-outline"
+            id="editLeadLink"
+            href="leads.html"
+          >
+            ✎ Edit
+          </a>
+
+          <button class="btn btn-primary" id="convertButton">
+            ⇄ Convert to Merchant
+          </button>
+
+          <button class="btn btn-outline" id="moreButton">
+            More　⌄
+          </button>
+        </div>
+      </div>
+
+      <!-- LEAD PROFILE -->
+
+      <section class="profile-card">
+        <div class="profile-icon">▣</div>
+
+        <div class="profile-main">
+          <h2 id="detailBusiness">Business</h2>
+
+          <div class="profile-tags">
+            <span id="detailStatus" class="status-pill">New</span>
+            <span id="detailPriority" class="priority-pill">
+              Medium Priority
+            </span>
+          </div>
+        </div>
+
+        <div class="profile-contact">
+          <span>☎　<b id="detailPhone"></b></span>
+          <span>✉　<b id="detailEmail"></b></span>
+          <span>⌖　<b id="detailLocation"></b></span>
+        </div>
+      </section>
+
+      <!-- TABS -->
+
+      <div class="detail-tabs">
+        <button class="detail-tab active" data-tab="overview">
+          Overview
+        </button>
+
+        <button class="detail-tab" data-tab="notes">
+          Notes
+        </button>
+
+        <button class="detail-tab" data-tab="followups">
+          Follow-Ups
+        </button>
+
+        <button class="detail-tab" data-tab="activity">
+          Activity
+        </button>
+      </div>
+
+      <!-- OVERVIEW -->
+
+      <section class="detail-layout" id="overviewPanel">
+
+        <article class="panel detail-card">
+          <h3>▣　Business Information</h3>
+
+          <dl class="info-list">
+            <div>
+              <dt>Business Type</dt>
+              <dd id="detailCategory">—</dd>
+            </div>
+
+            <div>
+              <dt>Lead Source</dt>
+              <dd id="detailSource">—</dd>
+            </div>
+
+            <div>
+              <dt>Assigned To</dt>
+              <dd id="detailAgent">—</dd>
+            </div>
+
+            <div>
+              <dt>Created At</dt>
+              <dd id="detailCreated">—</dd>
+            </div>
+
+            <div>
+              <dt>Last Updated</dt>
+              <dd id="detailUpdated">—</dd>
+            </div>
+
+            <div>
+              <dt>Website</dt>
+              <dd id="detailWebsite">—</dd>
+            </div>
+          </dl>
+        </article>
+
+        <div class="detail-right">
+
+          <article class="panel detail-card">
+            <div class="card-title-row">
+              <h3>▣　Next Follow-Up</h3>
+
+              <button
+                class="btn btn-outline btn-small"
+                id="addFollowupButton"
+              >
+                ＋ Add
+              </button>
+            </div>
+
+            <div id="nextFollowup" class="followup-highlight">
+              No follow-up scheduled.
+            </div>
+          </article>
+
+          <article class="panel detail-card">
+            <h3>◎　Lead Progress</h3>
+            <div class="progress-track" id="progressTrack"></div>
+          </article>
+
+        </div>
+
+      </section>
+
+      <!-- OFFERED DEAL -->
+
+      <section class="panel detail-card offer-details-card">
+
+        <h3>◇　Offered Deal / POS Offer</h3>
+
+        <dl class="info-list offer-details-list">
+
+          <div>
+            <dt>POS Device</dt>
+            <dd id="detailOfferedDevice">—</dd>
+          </div>
+
+          <div>
+            <dt>Device Quantity</dt>
+            <dd id="detailOfferedQuantity">—</dd>
+          </div>
+
+          <div>
+            <dt>Monthly Lease</dt>
+            <dd id="detailOfferedLease">—</dd>
+          </div>
+
+          <div>
+            <dt>Processing Rate</dt>
+            <dd id="detailOfferedRate">—</dd>
+          </div>
+
+          <div>
+            <dt>Transaction Fee</dt>
+            <dd id="detailOfferedTransactionFee">—</dd>
+          </div>
+
+          <div>
+            <dt>Surcharge / Other Fee</dt>
+            <dd id="detailOfferedSurcharge">—</dd>
+          </div>
+
+          <div>
+            <dt>Current Transaction Fee</dt>
+            <dd id="currentTransactionFee">—</dd>
+          </div>
+
+          <div>
+            <dt>Monthly Processing Volume</dt>
+            <dd id="monthlyVolume">—</dd>
+          </div>
+
+          <div>
+            <dt>Current POS Provider</dt>
+            <dd id="currentProvider">—</dd>
+          </div>
+
+          <div>
+            <dt>Free Trial / Promotion</dt>
+            <dd id="detailOfferedPromotion">—</dd>
+          </div>
+
+          <div class="wide">
+            <dt>Offer Details</dt>
+            <dd id="detailOfferedDetails">—</dd>
+          </div>
+
+        </dl>
+
+        <div class="remarks-box">
+          <h4>▤ Agent Remarks</h4>
+          <p id="detailRemarks">No remarks recorded.</p>
+        </div>
+
+      </section>
+
+      <!-- NOTES -->
+
+      <section
+        class="panel detail-card tab-panel"
+        id="notesPanel"
+        hidden
+      >
+
+        <h3>Notes & Conversation History</h3>
+
+        <form id="noteForm" class="inline-form">
+          <textarea
+            id="newNote"
+            rows="3"
+            placeholder="Add a note about this lead..."
+          ></textarea>
+
+          <button class="btn btn-primary">
+            Add Note
+          </button>
+        </form>
+
+        <div id="notesList" class="history-list"></div>
+
+      </section>
+
+      <!-- FOLLOW-UPS -->
+
+      <section
+        class="panel detail-card tab-panel"
+        id="followupsPanel"
+        hidden
+      >
+
+        <div class="card-title-row">
+          <h3>Follow-Up Schedule</h3>
+
+          <button
+            class="btn btn-primary btn-small"
+            id="addFollowupButton2"
+          >
+            ＋ Add Follow-Up
+          </button>
+        </div>
+
+        <form
+          id="followupForm"
+          class="inline-form followup-inline"
+          hidden
+        >
+
+          <label>
+            Date & Time
+            <input
+              type="datetime-local"
+              id="detailFollowupAt"
+              required
+            >
+          </label>
+
+          <label>
+            Note
+            <input
+              id="detailFollowupNote"
+              placeholder="Call to discuss pricing"
+            >
+          </label>
+
+          <button class="btn btn-primary">
+            Save Follow-Up
+          </button>
+
+        </form>
+
+        <div id="followupsList" class="history-list"></div>
+
+      </section>
+
+      <!-- ACTIVITY -->
+
+      <section
+        class="panel detail-card tab-panel"
+        id="activityPanel"
+        hidden
+      >
+
+        <h3>Activity History</h3>
+        <div id="activityList" class="history-list"></div>
+
+      </section>
+
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="../../js/leads-table.js"></script>
+<script src="../../js/leads-form.js"></script>
+<script src="../../js/leads-import-export.js"></script>
+<script src="../../js/leads.js"></script>
+<script src="../../js/leads-details.js"></script>
+
+</body>
+</html>

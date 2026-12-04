@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>POS Devices | PinnaPay CRM</title>
+  <link rel="stylesheet" href="../../css/global.css">
+  <link rel="stylesheet" href="../../css/dashboard.css">
+  <link rel="stylesheet" href="../../css/pos-devices.css">
+</head>
+<body>
+<div class="app-shell">
+
+  <aside class="sidebar">
+    <a class="brand-lockup sidebar-brand" href="dashboard.html">
+      <img src="../../assets/pinnapay-mark.png" alt="PinnaPay">
+      <div><strong>PinnaPay</strong><span>POS Sales CRM</span></div>
+    </a>
+
+    <div class="nav-caption">WORKSPACE</div>
+    <nav class="side-nav">
+      <a class="nav-link" href="dashboard.html"><span class="nav-icon">▦</span>Dashboard</a>
+      <a class="nav-link" href="leads.html"><span class="nav-icon">♙</span>Leads</a>
+      <a class="nav-link" href="merchants.html"><span class="nav-icon">▤</span>Merchants</a>
+      <a class="nav-link active" href="pos-devices.html"><span class="nav-icon">▣</span>POS Devices</a>
+      <!-- <a class="nav-link" href="#" data-module="Offers"><span class="nav-icon">◇</span>Offers</a> -->
+      <a class="nav-link" href="applications.html"><span class="nav-icon">▧</span>Applications</a>
+
+      <div class="nav-divider"></div>
+      <div class="nav-caption">TEAM OPERATIONS</div>
+      <a class="nav-link" href="attendance.html"><span class="nav-icon">▦</span>Attendance</a>
+      <a class="nav-link" href="#" data-placeholder-module="Dialpad Reports"><span class="nav-icon">◉</span>Dialpad Reports</a>
+      <a class="nav-link" href="targets.html"><span class="nav-icon">◎</span>Targets &amp; Performance</a>
+      <a class="nav-link" href="announcements.html"><span class="nav-icon">♢</span>Announcements</a>
+      <a class="nav-link" href="chat.html"><span class="nav-icon">▱</span>Team Chat</a>
+
+      <div class="nav-divider"></div>
+      <div class="nav-caption">ADMINISTRATION</div>
+      <a class="nav-link" href="reports.html"><span class="nav-icon">▥</span>Reports</a>
+      <a class="nav-link" href="users.html"><span class="nav-icon">♧</span>User Management</a>
+      <a class="nav-link" href="settings.html"><span class="nav-icon">⚙</span>Settings</a>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <div class="sidebar-avatar">A</div>
+      <div><strong>Admin Workspace</strong><span>All company data</span></div>
+      <span class="more">···</span>
+    </div>
+  </aside>
+
+  <main class="main-area">
+    <header class="topbar">
+      <div class="breadcrumb">
+        <span>Workspace</span><b>/</b><strong>POS Devices</strong>
+      </div>
+      <div class="topbar-actions">
+        <div class="top-profile">
+          <div class="profile-avatar">A</div>
+          <div><strong>Admin</strong><span>Administrator</span></div>
+          <button id="logoutButton" title="Sign out">⌄</button>
+        </div>
+      </div>
+    </header>
+
+    <section class="devices-content">
+      <div class="page-heading">
+        <div>
+          <div class="eyebrow">DEVICE MANAGEMENT</div>
+          <h1>POS Devices</h1>
+          <p>Manage your POS device catalogue and availability.</p>
+        </div>
+        <button class="device-primary-btn" id="addDeviceButton">＋ Add Device</button>
+      </div>
+
+      <div class="device-stats">
+        <article class="device-stat-card">
+          <span>Total Devices</span>
+          <strong id="totalDevices">0</strong>
+          <small>Registered device models</small>
+        </article>
+        <article class="device-stat-card">
+          <span>Active Devices</span>
+          <strong id="activeDevices">0</strong>
+          <small>Available in catalogue</small>
+        </article>
+        <article class="device-stat-card">
+          <span>Inactive Devices</span>
+          <strong id="inactiveDevices">0</strong>
+          <small>Currently unavailable</small>
+        </article>
+      </div>
+
+      <div class="device-toolbar">
+        <div class="device-search">
+          <span>⌕</span>
+          <input type="search" id="deviceSearch" placeholder="Search device name or type...">
+        </div>
+        <select id="deviceStatusFilter">
+          <option value="">All Statuses</option>
+          <option>Active</option>
+          <option>Inactive</option>
+        </select>
+        <button class="device-clear-btn" id="clearDeviceFilters">Clear Filters</button>
+      </div>
+
+      <div class="device-table-card">
+        <div class="device-table-heading">
+          <div>
+            <h2>Device Catalogue</h2>
+            <p id="deviceResultCount">0 devices</p>
+          </div>
+        </div>
+
+        <div class="device-table-wrap">
+          <table class="device-table">
+            <thead>
+              <tr>
+                <th>DEVICE</th>
+                <th>MODEL / TYPE</th>
+                <th>DESCRIPTION</th>
+                <th>MERCHANT ALLOCATIONS</th>
+                <th>STATUS</th>
+                <th>CREATED</th>
+                <th>ACTIONS</th>
+              </tr>
+            </thead>
+            <tbody id="devicesTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="device-empty-state" id="deviceEmptyState" hidden>
+          <h3>No devices found</h3>
+          <p>Try another search or add a new device.</p>
+        </div>
+
+        <div class="device-table-footer" id="deviceFooterCount"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ADD / EDIT DEVICE MODAL -->
+<div class="device-modal-overlay" id="deviceModalOverlay" hidden>
+  <div class="device-modal">
+    <div class="device-modal-header">
+      <h2 id="deviceModalTitle">Add New Device</h2>
+      <button type="button" class="device-modal-close" id="closeDeviceModal">&times;</button>
+    </div>
+
+    <form id="deviceForm" class="device-form">
+      <div class="device-form-grid">
+        <div class="device-form-field">
+          <label for="deviceName">Device Name <em>*</em></label>
+          <input id="deviceName" name="name" required placeholder="e.g. Clover Flex">
+        </div>
+
+        <div class="device-form-field">
+          <label for="deviceType">Device Type <em>*</em></label>
+          <select id="deviceType" name="type" required>
+            <option value="">Select device type</option>
+            <option>Handheld POS</option>
+            <option>Countertop POS</option>
+            <option>Mobile POS</option>
+            <option>Self-Service Kiosk</option>
+            <option>Other</option>
+          </select>
+        </div>
+
+        <div class="device-form-field">
+          <label for="deviceModel">Model Number</label>
+          <input id="deviceModel" name="model" placeholder="Model number">
+        </div>
+
+        <div class="form-group device-image-field">
+          <label for="deviceImage">Device Image</label>
+          <input type="file" id="deviceImage" accept="image/png,image/jpeg,image/webp">
+
+          <div id="deviceImagePreview" class="device-image-preview" hidden>
+            <img id="devicePreviewImg" src="" alt="Device preview">
+            <button type="button" id="removeDeviceImage">Remove Image</button>
+          </div>
+          <small>Upload PNG, JPG or WEBP image.</small>
+        </div>
+
+        <div class="device-form-field">
+          <label for="deviceStatus">Status <em>*</em></label>
+          <select id="deviceStatus" name="status" required>
+            <option>Active</option>
+            <option>Inactive</option>
+          </select>
+        </div>
+
+        <div class="device-form-field full">
+          <label for="deviceDescription">Description</label>
+          <textarea id="deviceDescription" name="description" placeholder="Enter device description..."></textarea>
+        </div>
+
+        <div class="device-form-field full allocation-field">
+          <label>Merchant Allocations</label>
+          <div class="allocation-add-row">
+            <select id="allocationMerchantSelect"><option value="">Select merchant</option></select>
+            <input type="number" id="allocationQuantity" min="1" step="1" value="1" placeholder="Quantity">
+            <button type="button" id="addAllocationButton" class="device-primary-btn">Add</button>
+          </div>
+          <div id="deviceAllocationsList" class="device-allocations-list"></div>
+          <small>Allocate this device model to multiple merchants with quantities.</small>
+        </div>
+      </div>
+
+      <div class="device-form-footer">
+        <button type="button" class="device-cancel-btn" id="cancelDeviceModal">Cancel</button>
+        <button type="submit" class="device-save-btn" id="deviceSaveButton">Add Device</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="device-toast" id="deviceToast"></div>
+
+<script src="../../js/navigation.js"></script>
+<script src="../../js/pos-devices.js"></script>
+</body>
+</html>
