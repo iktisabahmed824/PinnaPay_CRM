@@ -24,6 +24,16 @@ async function start() {
     console.log(`PinnaPay CRM running at http://localhost:${config.port}`);
   });
 
+  server.on('error', error => {
+    if (error.code === 'EADDRINUSE') {
+      console.error(`Port ${config.port} is already in use — the CRM is probably already running.`);
+      console.error(`Open http://localhost:${config.port}, or stop the other server (Ctrl+C in its terminal), or set another PORT in backend/.env.`);
+    } else {
+      console.error('Could not start the server:', error.message);
+    }
+    process.exit(1);
+  });
+
   const shutdown = signal => {
     console.log(`${signal} received, shutting down...`);
     server.close(() => pool.end().finally(() => process.exit(0)));
