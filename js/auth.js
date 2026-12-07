@@ -1,6 +1,5 @@
 // PINNAPAY CRM - LOGIN
-// Signs in against the backend (js/api.js). The demo buttons sign in with
-// the demo accounts created by `SEED_DEMO=true` in backend/.env.
+// Signs in against the backend (js/api.js).
 
 document.addEventListener("DOMContentLoaded", function () {
     const api = window.PinnaPayAPI;
@@ -11,19 +10,12 @@ document.addEventListener("DOMContentLoaded", function () {
     const toggleButton = document.getElementById("togglePassword");
     const submitButton = form ? form.querySelector("button[type='submit']") : null;
 
-    const DEMO_ACCOUNTS = {
-        admin: { email: "admin@pinnapay.com", password: "Admin@12345" },
-        manager: { email: "manager@pinnapay.com", password: "Manager@12345" },
-        agent: { email: "ali@pinnapay.com", password: "Agent@12345" }
-    };
-
     function showError(message) {
         if (errorBox) errorBox.textContent = message;
     }
 
     function setBusy(busy) {
         if (submitButton) submitButton.disabled = busy;
-        document.querySelectorAll(".demo-role").forEach(b => { b.disabled = busy; });
     }
 
     async function signIn(email, password) {
@@ -71,19 +63,6 @@ document.addEventListener("DOMContentLoaded", function () {
             signIn(username, password);
         });
     }
-
-    // Demo role buttons
-    document.querySelectorAll(".demo-role").forEach(function (button) {
-        button.addEventListener("click", function () {
-            const role = String(button.dataset.role || "").toLowerCase();
-            if (role === "agent") {
-                showError("Agent Dashboard is not available yet.");
-                return;
-            }
-            const account = DEMO_ACCOUNTS[role];
-            if (account) signIn(account.email, account.password);
-        });
-    });
 
     // Show / hide password
     if (toggleButton && passwordInput) {
