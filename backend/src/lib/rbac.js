@@ -4,6 +4,7 @@ const { query } = require('../db');
 const MODULES = [
   'dashboard', 'leads', 'merchants', 'devices', 'applications', 'attendance',
   'dialpad', 'targets', 'announcements', 'chat', 'reports', 'users', 'settings',
+  'password', // only "edit": may change their own password (migration 002)
 ];
 const ACTIONS = ['view', 'create', 'edit', 'delete', 'export'];
 

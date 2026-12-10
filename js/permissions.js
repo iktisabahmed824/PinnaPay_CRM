@@ -13,7 +13,7 @@
   const MODULES = [
     "dashboard", "leads", "merchants", "devices", "applications",
     "attendance", "dialpad", "targets", "announcements", "chat",
-    "reports", "users", "settings"
+    "reports", "users", "settings", "password"
   ];
 
   const ACTIONS = ["view", "create", "edit", "delete", "export"];
@@ -159,14 +159,46 @@
         const moduleKey =
           link.dataset.permissionModule || inferModule(link);
 
-        if (!moduleKey) return;
+        if (!moduleKey || link.dataset.passwordLink) return;
 
         if (!can(moduleKey, "view")) {
           hide(link);
         }
       });
 
+    updatePasswordLink();
     hideEmptySidebarSections();
+  }
+
+  /* ==========================================
+     "CHANGE PASSWORD" SIDEBAR LINK
+     Shown only when the admin has switched on "Change Own Password"
+     for this user (admins always have it).
+  ========================================== */
+
+  function updatePasswordLink() {
+    const nav = document.querySelector(".side-nav");
+    if (!nav) return;
+
+    let link = nav.querySelector("a[data-password-link]");
+    const allowed = can("password", "edit");
+
+    if (!allowed) {
+      if (link) link.remove();
+      return;
+    }
+    if (link) return;
+
+    const href = window.PinnaPayAPI
+      ? window.PinnaPayAPI.url("pages/change-password.html")
+      : "../change-password.html";
+
+    link = document.createElement("a");
+    link.className = "nav-link";
+    link.href = href;
+    link.dataset.passwordLink = "true";
+    link.innerHTML = '<span class="nav-icon">⚿</span>Change Password';
+    nav.appendChild(link);
   }
 
   /* ==========================================
@@ -195,7 +227,8 @@
       ["chat", ["chat.html", "team chat"]],
       ["reports", ["reports.html", "reports"]],
       ["users", ["users.html", "user management"]],
-      ["settings", ["settings", "settings"]]
+      ["settings", ["settings", "settings"]],
+      ["password", ["change-password.html"]]
     ];
 
     for (const [key, patterns] of mapping) {

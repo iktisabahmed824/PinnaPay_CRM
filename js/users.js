@@ -20,10 +20,14 @@ const MODULES = [
     { key: "chat", name: "Team Chat", icon: "◉" },
     { key: "reports", name: "Reports", icon: "▥" },
     { key: "users", name: "User Management", icon: "♙" },
-    { key: "settings", name: "Settings", icon: "⚙" }
+    { key: "settings", name: "Settings", icon: "⚙" },
+    { key: "password", name: "Change Own Password", icon: "⚿" }
 ];
 
 const ACTIONS = ["view", "create", "edit", "delete", "export"];
+
+// Modules where only some actions exist (shown as a single checkbox).
+const ONLY_ACTIONS = { password: ["edit"] };
 
 // Filled from GET /api/users/role-defaults
 let ROLE_DEFAULTS = {};
@@ -422,6 +426,10 @@ function renderPermissions(permissions) {
         let checkboxes = "";
 
         ACTIONS.forEach(action => {
+            if (ONLY_ACTIONS[module.key] && !ONLY_ACTIONS[module.key].includes(action)) {
+                checkboxes += `<div class="permission-cell"></div>`;
+                return;
+            }
             const locked = isLocked(role, module.key, action);
             const checked = role === "Admin" || (!locked && permissions[module.key]?.[action] === true);
 

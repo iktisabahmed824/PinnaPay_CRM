@@ -259,6 +259,19 @@
     }
   }
 
+  // Sidebar/button permissions on every page, including the pages that
+  // don't load navigation.js themselves.
+  if (!onLoginPage) {
+    document.addEventListener("DOMContentLoaded", () => {
+      const loaded = [...document.scripts].some(s => /\/permissions\.js(\?|$)/.test(s.src));
+      if (!loaded) {
+        const script = document.createElement("script");
+        script.src = new URL("permissions.js", scriptSrc || location.href).href;
+        document.body.appendChild(script);
+      }
+    });
+  }
+
   // Keep name/role/permissions fresh in the background.
   const ready = !onLoginPage && getAuth()
     ? refreshMe().catch(() => getSession())

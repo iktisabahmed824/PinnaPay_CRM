@@ -318,6 +318,43 @@ test('role change resets toggles and team links', async () => {
   assert.deepEqual(manager.body.data.assignedAgents, []);
 });
 
+test('changing your own password needs the "Change Own Password" toggle', async () => {
+  // Sara: agent, temp password was reset earlier -> forced change is always allowed
+  const reset = await api('POST', `/users/${s.a2Id}/reset-password`, { token: s.admin, body: { password: 'GivenByAdmin1' } });
+  assert.equal(reset.body.tempPassword, 'GivenByAdmin1');
+  const forced = await onboard('sara@test.com', 'GivenByAdmin1');
+  assert.equal(forced.user.permissions.password.edit, false);
+
+  // voluntary change without the toggle -> refused
+  const denied = await api('POST', '/auth/change-password', {
+    token: forced.accessToken, body: { currentPassword: NEW_PASSWORD, newPassword: 'Another12345' },
+  });
+  assert.equal(denied.status, 403);
+
+  // admin switches it on -> allowed
+  await api('PUT', `/users/${s.a2Id}/permissions`, { token: s.admin, body: { permissions: { password: { edit: true } } } });
+  const allowed = await api('POST', '/auth/change-password', {
+    token: forced.accessToken, body: { currentPassword: NEW_PASSWORD, newPassword: 'Another12345' },
+  });
+  assert.equal(allowed.status, 200);
+
+  // admins can always change their own
+  const adminChange = await api('POST', '/auth/change-password', {
+    token: s.admin, body: { currentPassword: NEW_PASSWORD, newPassword: 'AdminChanged123' },
+  });
+  assert.equal(adminChange.status, 200);
+  s.admin = adminChange.body.accessToken;
+  const back = await api('POST', '/auth/change-password', {
+    token: s.admin, body: { currentPassword: 'AdminChanged123', newPassword: NEW_PASSWORD },
+  });
+  assert.equal(back.status, 200);
+  s.admin = back.body.accessToken;
+
+  // a weak admin-chosen reset password is refused
+  const weak = await api('POST', `/users/${s.a2Id}/reset-password`, { token: s.admin, body: { password: 'short' } });
+  assert.equal(weak.status, 400);
+});
+
 test('unknown route and bad JSON', async () => {
   const missing = await api('GET', '/nothing-here', { token: s.admin });
   assert.equal(missing.status, 404);

@@ -5,7 +5,7 @@ const { ApiError, badRequest, wrap } = require('../lib/errors');
 const { z, validate } = require('../lib/validate');
 const { verifyPassword, hashPassword, passwordProblem, burnPasswordCheck } = require('../lib/password');
 const { signAccessToken, newRefreshToken, hashToken } = require('../lib/tokens');
-const { loadAuthContext } = require('../lib/rbac');
+const { loadAuthContext, can } = require('../lib/rbac');
 const { audit } = require('../lib/audit');
 const { authenticate, requirePasswordChanged } = require('../middleware/auth');
 
@@ -146,12 +146,17 @@ router.get('/me', authenticate, (req, res) => {
 });
 
 // POST /api/auth/change-password  { currentPassword, newPassword }
-// Works while must_change_password is true. Ends all other sessions.
+// Always allowed while a temporary password must be changed. Otherwise only
+// with the "Change Own Password" permission (admins always have it).
+// Ends all other sessions.
 router.post(
   '/change-password',
   authenticate,
   validate(z.object({ currentPassword: z.string().min(1).max(200), newPassword: z.string().max(200) })),
   wrap(async (req, res) => {
+    if (!req.user.mustChangePassword && !can(req.user, 'password', 'edit')) {
+      throw new ApiError(403, 'FORBIDDEN', 'Changing your own password is not enabled for your account. Ask an admin.');
+    }
     const { currentPassword, newPassword } = req.body;
     const problem = passwordProblem(newPassword);
     if (problem) throw badRequest(problem);
