@@ -98,12 +98,52 @@ dashboardRouter.get(
       return { ...p, targetPercent: target ? Math.round((achieved / target) * 100) : null };
     });
 
+    // Follow-ups due in the next 7 days (overdue ones included), recent lead
+    // activity, and the signed-in user's own target this month — the agent
+    // and manager dashboards' "my work" panels.
+    const fs = new SqlParams();
+    const as = new SqlParams();
+    const [followups, activity, myTarget] = await Promise.all([
+      query(
+        `SELECT f.id, f.due_at AS at, f.note, (f.due_at < now()) AS overdue,
+                l.id AS "leadId", l.code AS "leadCode", l.business_name AS business, l.phone, a.name AS agent
+           FROM lead_followups f
+           JOIN leads l ON l.id = f.lead_id AND l.deleted_at IS NULL
+           LEFT JOIN users a ON a.id = l.assigned_to
+          WHERE NOT f.is_done AND f.due_at < now() + interval '7 days'
+            AND ${ownerCondition(ctx, 'l.assigned_to', fs)}
+          ORDER BY f.due_at LIMIT 10`,
+        fs.values
+      ),
+      query(
+        `SELECT la.message AS text, la.created_at AS at, u.name AS "by",
+                l.id AS "leadId", l.code AS "leadCode", l.business_name AS business
+           FROM lead_activities la
+           JOIN leads l ON l.id = la.lead_id AND l.deleted_at IS NULL
+           LEFT JOIN users u ON u.id = la.user_id
+          WHERE ${ownerCondition(ctx, 'l.assigned_to', as)}
+          ORDER BY la.created_at DESC LIMIT 10`,
+        as.values
+      ),
+      query(
+        `SELECT leads_target AS "leadsTarget", leads_achieved AS "leadsAchieved",
+                merchants_target AS "merchantsTarget", merchants_achieved AS "merchantsAchieved",
+                deals_target AS "dealsTarget", deals_achieved AS "dealsAchieved",
+                sales_value_target AS "salesValueTarget", sales_value_achieved AS "salesValueAchieved"
+           FROM targets WHERE user_id = $1 AND month = date_trunc('month', CURRENT_DATE)::date`,
+        [ctx.id]
+      ),
+    ]);
+
     const body = {
       kpis,
       leadStatus,
       leadSources,
       leadTrend: trendRows.rows,
       agentPerformance: agentPerformance.slice(0, 5),
+      upcomingFollowups: followups.rows,
+      recentActivity: activity.rows,
+      myTarget: myTarget.rows[0] || null,
     };
     // manager dashboard: their team
     if (ctx.roleKey === 'manager') {

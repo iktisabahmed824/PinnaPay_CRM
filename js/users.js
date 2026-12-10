@@ -482,10 +482,22 @@ function readPermissionsFromGrid() {
    MODAL
 ========================================== */
 
+function setPasswordField(editing) {
+    const label = document.getElementById("userPasswordLabel");
+    const input = document.getElementById("userPassword");
+    if (!input) return;
+    input.value = "";
+    if (label) label.textContent = editing ? "Reset Password (optional)" : "Temporary Password";
+    input.placeholder = editing
+        ? "Leave blank to keep the current password"
+        : "At least 10 characters with letters and numbers — leave blank to auto-generate";
+}
+
 async function openModal(user = null) {
     userForm.reset();
 
     document.getElementById("userId").value = "";
+    setPasswordField(!!user);
 
     if (user) {
         document.getElementById("modalTitle").textContent = "Edit User";
@@ -653,24 +665,40 @@ userForm.addEventListener("submit", async function(event) {
         if (!confirmed) return;
     }
 
+    const passwordInput = document.getElementById("userPassword");
+    const password = passwordInput ? passwordInput.value.trim() : "";
+    if (password && (password.length < 10 || !/[a-z]/i.test(password) || !/\d/.test(password))) {
+        showToast("Password must be at least 10 characters with letters and numbers.");
+        passwordInput.focus();
+        return;
+    }
+
     const body = { name, email, role, status };
     if (role !== "Admin") body.permissions = readPermissionsFromGrid();
     if (role === "Manager") body.assignedAgents = assignedAgents;
+
+    // Shows the login details clearly; the user sets their own password on first sign-in.
+    const showLogin = (title, tempPassword) => window.prompt(
+        `${title}\n\nEmail: ${email}\nTemporary password: ${tempPassword}\n\n` +
+        `${name} signs in with these and will be asked to choose a new password. Copy the password below:`,
+        tempPassword
+    );
 
     saving = true;
     try {
         if (id) {
             await api.patch(`/users/${encodeURIComponent(id)}`, body);
-            showToast("User updated successfully.");
             closeModal();
+            if (password) {
+                const res = await api.post(`/users/${encodeURIComponent(id)}/reset-password`, { password });
+                showLogin("Password reset.", res.tempPassword);
+            }
+            showToast("User updated successfully.");
         } else {
+            if (password) body.password = password;
             const res = await api.post("/users", body);
             closeModal();
-            // The temporary password is shown once; the user must change it on first login.
-            window.prompt(
-                `User created. Share this temporary password with ${name} — they will be asked to change it on first login:`,
-                res.tempPassword
-            );
+            showLogin("User created.", res.tempPassword);
             showToast("User created successfully.");
         }
         await reloadUsers();

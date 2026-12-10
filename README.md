@@ -65,3 +65,4 @@ their own on first login.
 - Back up the PostgreSQL database and the `uploads/` folder (device photos).
 
 API details, permissions and tests: [backend/README.md](backend/README.md).
+Building new pages (manager/agent): [backend/FRONTEND_GUIDE.md](backend/FRONTEND_GUIDE.md).

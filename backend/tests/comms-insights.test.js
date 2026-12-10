@@ -194,6 +194,29 @@ test('dashboard: scoped figures, sources, statuses, trend, manager team', async 
   assert.equal(agent.body.team, undefined);
 });
 
+test('dashboard: my follow-ups, recent activity and my target (agent view)', async () => {
+  const lead = (await api('GET', '/leads?search=Corner', { token: t.a1.token })).body.data[0];
+  const soon = new Date(Date.now() + 2 * 86400000).toISOString();
+  const later = new Date(Date.now() + 20 * 86400000).toISOString();
+  await api('POST', `/leads/${lead.id}/followups`, { token: t.a1.token, body: { at: soon, note: 'Call back' } });
+  await api('POST', `/leads/${lead.id}/followups`, { token: t.a1.token, body: { at: later, note: 'Too far ahead' } });
+  const month = new Date().toISOString().slice(0, 7);
+  await api('POST', '/targets', { token: t.m1.token, body: { userId: t.a1.id, month, leadsTarget: 10, leadsAchieved: 2 } });
+
+  const ali = await api('GET', '/dashboard', { token: t.a1.token });
+  assert.equal(ali.body.upcomingFollowups.length, 1); // only the next 7 days
+  assert.equal(ali.body.upcomingFollowups[0].note, 'Call back');
+  assert.equal(ali.body.upcomingFollowups[0].business, 'Corner Stop');
+  assert.ok(ali.body.recentActivity.some(a => a.text === 'Follow-up scheduled'));
+  assert.equal(ali.body.myTarget.leadsTarget, 10);
+
+  // another agent sees none of Ali's follow-ups or activity
+  const sara = await api('GET', '/dashboard', { token: t.a2.token });
+  assert.equal(sara.body.upcomingFollowups.length, 0);
+  assert.ok(!sara.body.recentActivity.some(a => a.business === 'Corner Stop'));
+  assert.equal(sara.body.myTarget, null);
+});
+
 test('reports: conversion, statuses, period filter, permissions, CSV', async () => {
   const agent = await api('GET', '/reports', { token: t.a1.token });
   assert.equal(agent.status, 403); // agents have no reports

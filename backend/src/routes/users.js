@@ -342,15 +342,21 @@ router.delete(
   })
 );
 
-// POST /api/users/:id/reset-password — new temporary password, also unlocks
+// POST /api/users/:id/reset-password  { password? } — new temporary password
+// (admin-chosen or generated), also unlocks the account
 router.post(
   '/:id/reset-password',
   requirePermission('users', 'edit'),
+  validate(z.object({ password: z.string().max(128).optional() })),
   wrap(async (req, res) => {
     const user = await findUser({ query }, req.params.id);
     if (!user) throw notFound('User');
 
-    const tempPassword = generateTempPassword();
+    if (req.body.password !== undefined) {
+      const problem = passwordProblem(req.body.password);
+      if (problem) throw badRequest(problem);
+    }
+    const tempPassword = req.body.password || generateTempPassword();
     const passwordHash = await hashPassword(tempPassword);
     await tx(async db => {
       await db.query(

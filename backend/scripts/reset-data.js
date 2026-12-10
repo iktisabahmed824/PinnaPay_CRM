@@ -1,12 +1,20 @@
 // Wipes all CRM records (demo or test data) but keeps the structure:
 // roles, permissions, settings and the POS device catalog stay.
-// One admin account is kept and gets a new temporary password.
+// The demo users are removed; real users and the --keep-admin account stay.
 //
 //   npm run reset-data -- --keep-admin admin@pinnapay.com --yes
-//   (optional) --remove-device "FD150"   remove a catalog model as well
+//   (optional) --remove-device "FD150"     remove a catalog model as well
+//   (optional) --reset-admin-password      give the kept admin a new temp password
 //
-// Set SEED_DEMO=false in .env first, or demo data comes back on next start.
+// Afterwards demo data can no longer be added automatically, even by a
+// machine whose .env still says SEED_DEMO=true (see SEED_LOCK below).
 const { hashPassword, generateTempPassword } = require('../src/lib/password');
+const { DEMO_USERS } = require('./seed-demo');
+
+// The demo seeder only runs while the leads table is completely empty. A
+// soft-deleted placeholder lead (never shown anywhere: every query skips
+// deleted rows) keeps it from ever running again on this database.
+const SEED_LOCK_CODE = 'L-0000';
 
 // Child tables first; TRUNCATE ... CASCADE handles the rest.
 const DATA_TABLES = [
@@ -23,7 +31,7 @@ const DATA_TABLES = [
   'audit_logs',
 ];
 
-async function resetData(pool, { keepAdmin, removeDevices = [], log = console.log }) {
+async function resetData(pool, { keepAdmin, removeDevices = [], resetAdminPassword = false, log = console.log }) {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -41,8 +49,13 @@ async function resetData(pool, { keepAdmin, removeDevices = [], log = console.lo
     // Only the company group chat stays.
     await client.query(`DELETE FROM chat_channels WHERE key <> 'group_main'`);
 
-    // Every other user goes (records pointing at them were removed above).
-    const removedUsers = await client.query(`DELETE FROM users WHERE id <> $1`, [adminId]);
+    // Demo accounts and already-deleted accounts go; real users stay.
+    const demoEmails = DEMO_USERS.map(u => u.email);
+    const removedUsers = await client.query(
+      `DELETE FROM users WHERE id <> $1 AND (email = ANY($2::citext[]) OR deleted_at IS NOT NULL)`,
+      [adminId, demoEmails]
+    );
+    await client.query(`UPDATE users SET created_by = NULL`);
 
     // Device catalog: drop soft-deleted rows and the models asked for.
     await client.query(`DELETE FROM device_models WHERE deleted_at IS NOT NULL`);
@@ -57,17 +70,28 @@ async function resetData(pool, { keepAdmin, removeDevices = [], log = console.lo
     await client.query(`ALTER SEQUENCE merchant_code_seq RESTART WITH 1`);
     await client.query(`ALTER SEQUENCE application_code_seq RESTART WITH 1001`);
 
-    const tempPassword = generateTempPassword();
     await client.query(
-      `UPDATE users SET password_hash = $2, must_change_password = TRUE, failed_login_count = 0,
-                        locked_until = NULL, last_login_at = NULL, created_by = NULL,
-                        permissions_version = permissions_version + 1
-        WHERE id = $1`,
-      [adminId, await hashPassword(tempPassword)]
+      `INSERT INTO leads (code, business_name, deleted_at) VALUES ($1, 'Seed lock (not a real lead)', now())`,
+      [SEED_LOCK_CODE]
     );
 
+    let tempPassword = null;
+    if (resetAdminPassword) {
+      tempPassword = generateTempPassword();
+      await client.query(
+        `UPDATE users SET password_hash = $2, must_change_password = TRUE, failed_login_count = 0,
+                          locked_until = NULL, permissions_version = permissions_version + 1
+          WHERE id = $1`,
+        [adminId, await hashPassword(tempPassword)]
+      );
+    }
+    // Unlock everyone who stays (failed attempts from before the reset).
+    await client.query(`UPDATE users SET failed_login_count = 0, locked_until = NULL`);
+
     await client.query('COMMIT');
-    log(`All CRM records deleted. ${removedUsers.rowCount} other user(s) removed.`);
+    const kept = await client.query(`SELECT email FROM users ORDER BY created_at`);
+    log(`All CRM records deleted. ${removedUsers.rowCount} demo/deleted user(s) removed.`);
+    log(`Users kept: ${kept.rows.map(r => r.email).join(', ')}`);
     return { tempPassword };
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {});
@@ -91,11 +115,19 @@ if (require.main === module) {
   }
 
   const { pool } = require('../src/db');
-  resetData(pool, { keepAdmin, removeDevices: valuesOf('--remove-device') })
+  resetData(pool, {
+    keepAdmin,
+    removeDevices: valuesOf('--remove-device'),
+    resetAdminPassword: args.includes('--reset-admin-password'),
+  })
     .then(({ tempPassword }) => {
       console.log(`Admin kept: ${keepAdmin}`);
-      console.log(`New temporary password: ${tempPassword}`);
-      console.log('Sign in with it; you will be asked to set your own password.');
+      if (tempPassword) {
+        console.log(`New temporary password: ${tempPassword}`);
+        console.log('Sign in with it; you will be asked to set your own password.');
+      } else {
+        console.log('Admin password unchanged.');
+      }
     })
     .catch(error => {
       console.error(error.message);

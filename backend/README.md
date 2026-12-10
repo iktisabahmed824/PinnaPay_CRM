@@ -90,7 +90,7 @@ first. Opened from VS Code Live Server (port 5500) it calls
 | POST | `/api/users` | `{ name, email, role, permissions?, assignedAgents? }` → returns `tempPassword` once |
 | PATCH | `/api/users/:id` | role change resets toggles and team links |
 | DELETE | `/api/users/:id` | soft delete |
-| POST | `/api/users/:id/reset-password` | new temp password, also unlocks |
+| POST | `/api/users/:id/reset-password` | `{ password? }` admin-chosen or generated temp password, also unlocks |
 | GET | `/api/users/:id/permissions` | `permissions`, `roleDefaults`, `overridden`, `adminOnly` grids |
 | PUT | `/api/users/:id/permissions` | `{ permissions: { leads: { delete: true } } }` |
 | POST | `/api/users/:id/permissions/reset` | back to role defaults |
@@ -223,7 +223,7 @@ live push (WebSockets) can come later.
 ### Dashboard, reports, search
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/api/dashboard?months=6` | `kpis`, `leadStatus`, `leadSources`, `leadTrend`, `agentPerformance`; managers also get `team` |
+| GET | `/api/dashboard?months=6` | `kpis`, `leadStatus`, `leadSources`, `leadTrend`, `agentPerformance`, `upcomingFollowups` (next 7 days), `recentActivity`, `myTarget`; managers also get `team` |
 | GET | `/api/reports?period=all\|today\|7\|30\|90\|365` | `kpis` (with conversion rate), `leadStatus`, `applicationStatus`, `merchants`, `agents` |
 | GET | `/api/reports/export?period=` | CSV with the same sections as the frontend export |
 | GET | `/api/search?q=` | top 5 leads, merchants, applications |
