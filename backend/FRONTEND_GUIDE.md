@@ -115,7 +115,7 @@ role never touches another:
 | Page | Admin | Manager | Agent |
 |---|---|---|---|
 | Dashboard | `admin-dashboard.js` | `manager-dashboard.js` | `agent-dashboard.js` |
-| Leads / lead details | `leads*.js`, `leads-details.js` | `manager-leads.js`, `manager-lead-details.js` | `agent-leads.js`, `agent-lead-details.js` |
+| Leads / lead details | `leads*.js`, `lead-details.js` (details page uses the merchant-details layout + `css/lead-details.css`) | `manager-leads.js`, `manager-lead-details.js` | `agent-leads.js`, `agent-lead-details.js` |
 | Merchants / details | `merchants.js`, `merchant-details.js` | `manager-merchants.js`, `manager-merchant-details.js` | `agent-merchants.js`, `agent-merchant-details.js` |
 | POS devices | `pos-devices.js` | `manager-pos-devices.js` | `agent-pos-devices.js` |
 | Applications / details | `applications.js`, `applications-details.js` | `manager-applications.js`, `manager-application-details.js` | `agent-applications.js`, `agent-application-details.js` |

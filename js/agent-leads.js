@@ -159,6 +159,14 @@
     await Promise.all([loadTeamAgents(), fillDevices(), loadLeads().catch(error => notify(api.errorMessage(error)))]);
     fillAgentDropdowns();
     render();
+
+    // "Edit Lead" on the lead details page links here with ?edit=<id>
+    const editId = new URLSearchParams(location.search).get("edit");
+    const toEdit = editId && teamLeads.find(item => item.id === editId);
+    if (toEdit && api.can("leads", "edit")) {
+      history.replaceState(null, "", location.pathname);
+      openModal(toEdit);
+    }
   }
 
   function setUserInformation() {
@@ -405,6 +413,30 @@
       } catch (error) {
         notify(api.errorMessage(error));
       }
+      return;
+    }
+
+    const convertButton = event.target.closest("[data-convert]");
+    if (convertButton) {
+      const lead = teamLeads.find(item => item.id === convertButton.dataset.convert);
+      if (!lead) return;
+
+      if (!confirm(`Convert ${lead.business} into a merchant? The lead will be marked as Converted.`)) return;
+
+      convertButton.disabled = true;
+      try {
+        const merchant = (await api.post("/merchants", { leadId: lead.id })).data;
+        if (lead.status !== "Closed Won") {
+          try {
+            await api.patch(`/leads/${encodeURIComponent(lead.id)}`, { status: "Closed Won" });
+          } catch { /* merchant is created; status can be changed later */ }
+        }
+        await reload();
+        notify(`Merchant ${merchant.code} created from ${lead.business}.`);
+      } catch (error) {
+        convertButton.disabled = false;
+        notify(api.errorMessage(error));
+      }
     }
   }
 
@@ -505,6 +537,11 @@
 
         <td>
           <div class="row-actions">
+            ${lead.merchantId
+              ? `<a class="icon-btn" href="merchant-details.html?id=${encodeURIComponent(lead.merchantId)}" title="Open the merchant created from this lead">Merchant</a>`
+              : api.can("merchants", "create")
+                ? `<button class="icon-btn" data-convert="${escapeHTML(lead.id)}" title="Convert to Merchant">Convert</button>`
+                : ""}
             ${api.can("leads", "edit") ? `<button class="icon-btn" data-edit="${escapeHTML(lead.id)}">
               Edit
             </button>` : ""}

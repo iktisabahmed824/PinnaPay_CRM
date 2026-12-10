@@ -1,0 +1,137 @@
+/* Lead details (admin) — extras on top of the merchant details layout
+   (merchants.css + merchant-details.css). */
+
+.merchant-detail-actions button:disabled { opacity: .6; cursor: wait; }
+.merchant-detail-actions { flex-wrap: wrap; }
+
+.lead-pill-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.lead-pill {
+  display: inline-block;
+  padding: 5px 11px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #fff3ec;
+  color: #fe5a01;
+}
+.lead-status-new { background: #eef4ff; color: #2563eb; }
+.lead-status-contacted, .lead-status-assigned { background: #f1f0ff; color: #6d28d9; }
+.lead-status-interested { background: #fff7e6; color: #b45309; }
+.lead-status-negotiation { background: #fff3ec; color: #fe5a01; }
+.lead-status-application-submitted { background: #ecfeff; color: #0e7490; }
+.lead-status-closed-won { background: #e9f9ef; color: #16a34a; }
+.lead-status-closed-lost { background: #fdecec; color: #dc2626; }
+.lead-priority-high { background: #fdecec; color: #dc2626; }
+.lead-priority-medium { background: #fff7e6; color: #b45309; }
+.lead-priority-low { background: #eef2f6; color: #526078; }
+
+.lead-profile-contact {
+  display: grid;
+  gap: 8px;
+  color: #8993a3;
+  font-size: 12px;
+  min-width: 220px;
+}
+.lead-profile-contact b { color: #14213d; font-weight: 600; margin-left: 4px; overflow-wrap: anywhere; }
+
+.lead-field-wide { grid-column: 1 / -1; }
+
+.lead-progress-card { margin-top: 18px; }
+.lead-progress { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.lead-progress-step {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+}
+.lead-progress-step::before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  left: -50%;
+  width: 100%;
+  height: 2px;
+  background: #edf0f4;
+  z-index: 0;
+}
+.lead-progress-step:first-child::before { display: none; }
+.lead-progress-step span {
+  position: relative;
+  z-index: 1;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #f3f5f8;
+  color: #8993a3;
+  font-size: 12px;
+  font-weight: 700;
+}
+.lead-progress-step small { color: #8993a3; font-size: 11px; }
+.lead-progress-step.done span { background: #e9f9ef; color: #16a34a; }
+.lead-progress-step.done::before, .lead-progress-step.current::before { background: #fe5a01; }
+.lead-progress-step.current span { background: #fe5a01; color: #fff; }
+.lead-progress-step.current small { color: #14213d; font-weight: 700; }
+.lead-lost-note { color: #dc2626; font-size: 13px; margin: 0; }
+
+.lead-remarks { margin-top: 20px; padding-top: 16px; border-top: 1px solid #edf0f4; }
+.lead-remarks small { display: block; color: #929baa; font-size: 11px; margin-bottom: 6px; }
+.lead-remarks p { margin: 0; color: #14213d; font-size: 13px; line-height: 1.6; white-space: pre-wrap; }
+
+.lead-inline-form {
+  display: grid;
+  grid-template-columns: 220px 1fr auto;
+  gap: 12px;
+  align-items: end;
+  margin-bottom: 8px;
+}
+.lead-inline-form .merchant-save-btn { margin: 0; height: 42px; }
+#leadNoteForm { margin-bottom: 8px; }
+#leadNoteForm .merchant-save-btn { margin-top: 10px; }
+
+.detail-note { padding: 13px 0; border-top: 1px solid #edf0f4; }
+.detail-note:first-child { border-top: 0; }
+.detail-note p { margin: 4px 0 6px; color: #455268; font-size: 13px; line-height: 1.5; white-space: pre-wrap; }
+.detail-note small { color: #929baa; font-size: 11px; }
+.lead-followup { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.lead-followup b { color: #14213d; font-size: 13px; }
+.lead-followup-state {
+  margin-left: 8px;
+  padding: 3px 8px;
+  border-radius: 12px;
+  font-size: 10px;
+  font-weight: 700;
+  background: #fff7e6;
+  color: #b45309;
+}
+.lead-followup.is-done .lead-followup-state { background: #e9f9ef; color: #16a34a; }
+.lead-small-btn {
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid #e1e6ee;
+  background: #fff;
+  color: #526078;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.lead-access-message {
+  background: #fff;
+  border: 1px solid #edf0f4;
+  border-radius: 11px;
+  padding: 30px;
+  text-align: center;
+}
+.lead-access-message h2 { color: #14213d; margin: 0 0 8px; }
+.lead-access-message p { color: #8993a3; font-size: 13px; }
+.lead-access-message a { color: #fe5a01; font-weight: 700; text-decoration: none; }
+
+@media (max-width: 900px) {
+  .merchant-profile-card { flex-wrap: wrap; }
+  .lead-progress { grid-template-columns: repeat(3, 1fr); row-gap: 16px; }
+  .lead-progress-step::before { display: none; }
+  .lead-inline-form { grid-template-columns: 1fr; }
+}
