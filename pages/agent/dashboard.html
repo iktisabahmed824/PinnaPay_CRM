@@ -5,6 +5,7 @@
 <link rel="stylesheet" href="../../css/global.css">
 <link rel="stylesheet" href="../../css/dashboard.css">
 <link rel="stylesheet" href="../../css/manager-dashboard.css">
+  <style>html:not(.pp-nav-ready) .side-nav{visibility:hidden}</style>
 </head>
 <body data-module="dashboard">
 <div class="app-shell">
@@ -37,10 +38,10 @@
 <div class="page-heading"><div><div class="eyebrow">MY OVERVIEW</div><h1>Agent Dashboard</h1><p>Track your leads, merchants and follow-ups.</p></div><div class="manager-date" id="managerDate"></div></div>
 <div class="manager-scope-note"><span>●</span> Showing records assigned to you only</div>
 <div class="kpi-grid manager-kpi-grid">
-<article class="kpi-card"><div class="kpi-top"><span>Follow-ups Due</span><span class="kpi-symbol orange">♙</span></div><div class="kpi-number" id="followupsDueCount">0</div><div class="kpi-foot">Next 7 days</div></article>
-<article class="kpi-card kpi-highlight"><div class="kpi-top"><span>My Leads</span><span class="kpi-symbol white">♧</span></div><div class="kpi-number" id="teamLeadsCount">0</div><div class="kpi-foot">Assigned to you</div></article>
-<article class="kpi-card"><div class="kpi-top"><span>My Merchants</span><span class="kpi-symbol gold">▤</span></div><div class="kpi-number" id="teamMerchantsCount">0</div><div class="kpi-foot">Assigned to you</div></article>
-<article class="kpi-card"><div class="kpi-top"><span>Pending Applications</span><span class="kpi-symbol navy">▧</span></div><div class="kpi-number" id="teamApplicationsCount">0</div><div class="kpi-foot">Awaiting decision</div></article>
+<article data-dashboard-link="leads.html" role="link" tabindex="0" class="kpi-card"><div class="kpi-top"><span>Follow-ups Due</span><span class="kpi-symbol orange">♙</span></div><div class="kpi-number" id="followupsDueCount">0</div><div class="kpi-foot">Next 7 days</div></article>
+<article data-dashboard-link="leads.html" role="link" tabindex="0" class="kpi-card kpi-highlight"><div class="kpi-top"><span>My Leads</span><span class="kpi-symbol white">♧</span></div><div class="kpi-number" id="teamLeadsCount">0</div><div class="kpi-foot">Assigned to you</div></article>
+<article data-dashboard-link="merchants.html" role="link" tabindex="0" class="kpi-card"><div class="kpi-top"><span>My Merchants</span><span class="kpi-symbol gold">▤</span></div><div class="kpi-number" id="teamMerchantsCount">0</div><div class="kpi-foot">Assigned to you</div></article>
+<article data-dashboard-link="applications.html" role="link" tabindex="0" class="kpi-card"><div class="kpi-top"><span>Pending Applications</span><span class="kpi-symbol navy">▧</span></div><div class="kpi-number" id="teamApplicationsCount">0</div><div class="kpi-foot">Awaiting decision</div></article>
 </div>
 <div class="dashboard-grid dashboard-grid-top manager-top-grid">
 <article class="panel"><div class="panel-heading"><div><h2>My Lead Pipeline</h2><p>Status of your leads</p></div></div><div class="manager-status-list" id="teamLeadStatuses"><div class="manager-empty">Loading...</div></div></article>

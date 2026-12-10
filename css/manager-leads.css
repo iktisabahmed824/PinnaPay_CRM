@@ -587,3 +587,25 @@ html body .app-shell > aside.sidebar::-webkit-scrollbar-thumb {
     background: #d9dee7;
     border-radius: 10px;
 }
+/* Offered deal heading + follow-up toggle in the lead form (same fields as the admin form) */
+.lead-form-grid .lead-form-section {
+  margin-top: 6px;
+  padding-top: 14px;
+  border-top: 1px solid #EEF1F5;
+  color: #14213D;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.lead-form-grid .lead-followup-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #4D586B;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.lead-form-grid .lead-followup-toggle input {
+  width: auto;
+}

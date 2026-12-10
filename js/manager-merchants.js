@@ -15,13 +15,7 @@
   let toastTimer = null;
 
   function hasPermission(action) {
-    const permissions = window.PinnaPayPermissions;
-
-    if (permissions && typeof permissions.can === "function") {
-      return permissions.can("merchants", action);
-    }
-
-    return true;
+    return api.can("merchants", action);
   }
 
   function escapeHTML(value) {

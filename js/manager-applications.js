@@ -15,6 +15,7 @@
 
   const session = api.getSession();
   if (!session) return; // api.js redirects to login
+  if (!api.can("applications", "view")) return; // page shows "Access denied"
 
   const role = session.role;                          // "manager" | "agent"
   const roleLabel = role === "agent" ? "Agent" : "Manager";

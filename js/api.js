@@ -28,6 +28,15 @@
   const onLoginPage = page.endsWith("/login.html");
   const onPasswordPage = page.endsWith("/change-password.html");
 
+  // Keep the sidebar hidden until permissions.js has removed the modules
+  // this user can't open, so they don't flash for a moment on page load.
+  if (!onLoginPage) {
+    const navStyle = document.createElement("style");
+    navStyle.textContent = "html:not(.pp-nav-ready) .side-nav{visibility:hidden}";
+    (document.head || document.documentElement).appendChild(navStyle);
+    setTimeout(() => document.documentElement.classList.add("pp-nav-ready"), 2500);
+  }
+
   /* ---------------- storage ---------------- */
 
   function read(key) {
@@ -143,7 +152,30 @@
     return s ? `?${s}` : "";
   }
 
-  async function request(method, path, { body, query, raw = false, retry = true } = {}) {
+  // Saves still waiting for the server, so a slow connection + several
+  // clicks on "Save" can't create the same record more than once.
+  const pendingWrites = new Map(); // "POST /merchants {...}" -> promise
+
+  function request(method, path, options = {}) {
+    if (method === "GET") return send(method, path, options);
+    const key = `${method} ${path} ${JSON.stringify(options.body ?? null)}`;
+    if (pendingWrites.has(key)) return pendingWrites.get(key);
+    const promise = send(method, path, options);
+    pendingWrites.set(key, promise);
+    const done = () => setTimeout(() => {
+      if (pendingWrites.get(key) === promise) pendingWrites.delete(key);
+    }, 1500); // also ignore a repeat right after it finished
+    promise.then(done, done);
+    return promise;
+  }
+
+  // Resolves once no save is waiting for the server.
+  function writesSettled() {
+    const pending = [...pendingWrites.values()];
+    return pending.length ? Promise.allSettled(pending).then(() => undefined) : Promise.resolve();
+  }
+
+  async function send(method, path, { body, query, raw = false, retry = true } = {}) {
     const auth = getAuth();
     const headers = {};
     if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -162,7 +194,7 @@
         goToLogin();
         throw new ApiError(401, { error: { code: "SESSION_ENDED", message: "Your session has ended. Please sign in again." } });
       }
-      return request(method, path, { body, query, raw, retry: false });
+      return send(method, path, { body, query, raw, retry: false });
     }
 
     if (raw && res.ok) return res;
@@ -252,6 +284,33 @@
     if (path.startsWith("/uploads/")) return API_BASE.replace(/\/api$/, "") + path;
     return url(path);
   }
+
+  /* ---------------- double-submit guard ---------------- */
+
+  // While a form's save is running, further submits of that form are
+  // ignored and its submit buttons are disabled (all pages, all roles).
+  document.addEventListener("submit", event => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || onLoginPage) return;
+    if (form.dataset.ppBusy) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
+    form.dataset.ppBusy = "1";
+    const buttons = [
+      ...form.querySelectorAll('button[type="submit"], button:not([type]), input[type="submit"]'),
+      ...(form.id ? document.querySelectorAll(`[form="${form.id}"]`) : [])
+    ];
+    buttons.forEach(button => { button.disabled = true; });
+    // Give the page's own handler a moment to start its request.
+    setTimeout(() => {
+      writesSettled().then(() => {
+        delete form.dataset.ppBusy;
+        buttons.forEach(button => { button.disabled = false; });
+      });
+    }, 50);
+  }, true);
 
   /* ---------------- page guard ---------------- */
 

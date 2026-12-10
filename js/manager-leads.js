@@ -82,6 +82,25 @@
     } catch {
       teamAgents = [];
     }
+    // A manager may also keep a lead themself.
+    teamAgents.unshift({ id: me.id, name: `${me.name || "Me"} (Me)`, self: true });
+  }
+
+  // Offered device list from the POS catalog (same as the admin form).
+  async function fillDevices() {
+    const select = $("offeredDevice");
+    if (!select) return;
+    try {
+      const res = await api.get("/devices", { status: "Active" });
+      const current = select.value;
+      select.innerHTML =
+        '<option value="">Select device</option>' +
+        res.data.map(d => `<option>${escapeHTML(d.name)}</option>`).join("") +
+        "<option>Other</option>";
+      select.value = current;
+    } catch {
+      // keep the options written in the page
+    }
   }
 
   function fillAgentDropdowns() {
@@ -93,6 +112,17 @@
     assigned.innerHTML = '<option value="">Select Agent</option>';
 
     teamAgents.forEach(agent => {
+      if (agent.self && String((api.getSession() || {}).role || "").toLowerCase() === "manager") {
+        const formOption = document.createElement("option");
+        formOption.value = agent.id;
+        formOption.textContent = agent.name;
+        assigned.appendChild(formOption);
+        const mine = document.createElement("option");
+        mine.value = agent.id;
+        mine.textContent = "My Leads";
+        filter.appendChild(mine);
+        return;
+      }
       const filterOption = document.createElement("option");
       filterOption.value = agent.id;
       filterOption.textContent = agent.name;
@@ -120,7 +150,7 @@
     render();
 
     await api.ready;
-    await Promise.all([loadTeamAgents(), loadLeads().catch(error => notify(api.errorMessage(error)))]);
+    await Promise.all([loadTeamAgents(), fillDevices(), loadLeads().catch(error => notify(api.errorMessage(error)))]);
     fillAgentDropdowns();
     render();
   }
@@ -148,6 +178,8 @@
     });
 
     $("leadForm").addEventListener("submit", saveLead);
+
+    $("createFollowup").addEventListener("change", toggleFollowupFields);
 
     ["searchInput", "statusFilter", "priorityFilter", "agentFilter"]
       .forEach(id => {
@@ -181,9 +213,30 @@
     select.value = value;
   }
 
+  const OFFER_FIELDS = {
+    offeredDevice: "offeredDevice",
+    offeredQuantity: "offeredQuantity",
+    offeredLease: "offeredLease",
+    offeredRate: "offeredRate",
+    offeredTransactionFee: "offeredTransactionFee",
+    offeredSurcharge: "offeredSurcharge",
+    currentTransactionFee: "currentTransactionFee",
+    monthlyVolume: "monthlyVolume",
+    currentProvider: "currentProvider",
+    offeredPromotion: "offeredPromotion",
+    offeredDetails: "offeredDetails",
+    remarks: "remarks"
+  };
+
+  function toggleFollowupFields() {
+    const on = $("createFollowup").checked;
+    $("followupAtField").hidden = !on;
+    $("followupNoteField").hidden = !on;
+  }
+
   function openModal(lead = null) {
     if (!teamAgents.length) {
-      notify("No active agents are assigned to your account.");
+      notify("Your account list could not be loaded. Please refresh the page.");
       return;
     }
 
@@ -203,9 +256,19 @@
     $("website").value = lead?.website || "";
     setSelectValue("source", lead?.source || "Cold Calling");
     $("assignedAgent").value = lead?.agentId || "";
-    setSelectValue("leadStatus", label(lead?.status || "New"));
+    setSelectValue("leadStatus", lead?.status || "New");
     $("priority").value = lead?.priority || "Medium";
+    for (const [id, key] of Object.entries(OFFER_FIELDS)) {
+      if (id === "offeredDevice") setSelectValue(id, lead?.[key] || "");
+      else $(id).value = lead?.[key] ?? "";
+    }
     $("notes").value = ""; // anything typed here is added as a new note
+
+    // Follow-up only when adding (existing leads: from the lead's page)
+    $("followupBlock").hidden = !!lead;
+    $("createFollowup").checked = false;
+    toggleFollowupFields();
+    if (!lead && teamAgents.length === 1) $("assignedAgent").value = teamAgents[0].id;
 
     $("leadModal").hidden = false;
     $("businessName").focus();
@@ -249,7 +312,16 @@
     }
 
     const status = $("leadStatus").value;
+    const offer = {};
+    for (const [id, key] of Object.entries(OFFER_FIELDS)) offer[key] = $(id).value.trim();
+    if (offer.offeredDevice === "Other") {
+      offer.offeredDevice = "";
+      if (!/other device/i.test(offer.offeredDetails)) {
+        offer.offeredDetails = ["Other device", offer.offeredDetails].filter(Boolean).join(" — ");
+      }
+    }
     const body = {
+      ...offer,
       business,
       contact: $("contactName").value.trim(),
       phone,
@@ -275,6 +347,14 @@
         saved = await send("POST", "/leads", { ...body, note: note || undefined });
       }
       if (!saved) return;
+
+      const followupAt = $("followupAt").value;
+      if (!id && $("createFollowup").checked && followupAt) {
+        await api.post(`/leads/${encodeURIComponent(saved.data.id)}/followups`, {
+          at: new Date(followupAt).toISOString(),
+          note: $("followupNote").value.trim()
+        });
+      }
 
       closeModal();
       await reload();
@@ -414,12 +494,12 @@
 
         <td>
           <div class="row-actions">
-            <button class="icon-btn" data-edit="${escapeHTML(lead.id)}">
+            ${api.can("leads", "edit") ? `<button class="icon-btn" data-edit="${escapeHTML(lead.id)}">
               Edit
-            </button>
-            <button class="icon-btn" data-delete="${escapeHTML(lead.id)}">
+            </button>` : ""}
+            ${api.can("leads", "delete") ? `<button class="icon-btn" data-delete="${escapeHTML(lead.id)}">
               Delete
-            </button>
+            </button>` : ""}
           </div>
         </td>
       </tr>

@@ -168,6 +168,7 @@
 
     updatePasswordLink();
     hideEmptySidebarSections();
+    document.documentElement.classList.add("pp-nav-ready");
   }
 
   /* ==========================================

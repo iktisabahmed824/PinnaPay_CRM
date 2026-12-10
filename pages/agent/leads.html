@@ -14,105 +14,31 @@
   <link rel="stylesheet" href="../../css/dashboard.css">
   <link rel="stylesheet" href="../../css/manager-dashboard.css">
   <link rel="stylesheet" href="../../css/manager-leads.css">
+  <style>html:not(.pp-nav-ready) .side-nav{visibility:hidden}</style>
 </head>
 
 <body data-module="leads">
 <div class="app-shell">
 
   <aside class="sidebar">
-
-  <a class="brand-lockup sidebar-brand" href="dashboard.html">
-  <img src="../../assets/pinnapay-mark.png" alt="PinnaPay Logo">
-  <div>
-    <strong>PinnaPay</strong>
-    <small>Agent Portal</small>
-  </div>
-  </a>
-
-  <div class="sidebar-navigation">
-
-    <div class="nav-caption">WORKSPACE</div>
-
-<nav class="side-nav">
-  <a class="nav-link" href="dashboard.html">
-    <span class="nav-icon">▦</span>Dashboard
-  </a>
-  <a class="nav-link active" href="leads.html">
-    <span class="nav-icon">♙</span>Leads
-  </a>
-  <a class="nav-link" href="merchants.html">
-    <span class="nav-icon">▤</span>Merchants
-  </a>
-  <a class="nav-link" href="pos-devices.html">
-    <span class="nav-icon">▣</span>POS Devices
-  </a>
-  <a class="nav-link" href="applications.html">
-    <span class="nav-icon">▧</span>Applications
-  </a>
+<a class="brand-lockup sidebar-brand" href="../../index.html"><img src="../../assets/pinnapay-mark.png" alt="PinnaPay logo"><div><strong>PinnaPay</strong><span>POS Sales CRM</span></div></a>
+<div class="nav-caption">WORKSPACE</div>
+<nav class="side-nav" aria-label="Agent navigation">
+<a class="nav-link" href="dashboard.html"><span class="nav-icon">▦</span>Dashboard</a>
+<a class="nav-link active" href="leads.html"><span class="nav-icon">♙</span>Leads</a>
+<a class="nav-link" href="merchants.html"><span class="nav-icon">▤</span>Merchants</a>
+<a class="nav-link" href="pos-devices.html"><span class="nav-icon">▣</span>POS Devices</a>
+<a class="nav-link" href="applications.html"><span class="nav-icon">▧</span>Applications</a>
+<div class="nav-divider"></div><div class="nav-caption">TEAM OPERATIONS</div>
+<a class="nav-link" href="attendance.html"><span class="nav-icon">▦</span>Attendance</a>
+<a class="nav-link" href="#" data-placeholder-module="Dialpad Reports"><span class="nav-icon">◉</span>Dialpad Reports</a>
+<a class="nav-link" href="targets.html"><span class="nav-icon">◎</span>Targets &amp; Performance</a>
+<a class="nav-link" href="announcements.html"><span class="nav-icon">♢</span>Announcements</a>
+<a class="nav-link" href="chat.html"><span class="nav-icon">▱</span>Team Chat</a>
+<div class="nav-divider"></div><div class="nav-caption">INSIGHTS</div>
+<a class="nav-link" href="reports.html"><span class="nav-icon">▥</span>Reports</a>
 </nav>
-
-<div class="nav-divider"></div>
-
-<div class="nav-caption">TEAM OPERATIONS</div>
-
-<nav class="side-nav">
-  <a class="nav-link" href="attendance.html">
-    <span class="nav-icon">▦</span>Attendance
-  </a>
-  <a class="nav-link" href="#" data-placeholder-module="Dialpad Reports">
-    <span class="nav-icon">◉</span>Dialpad Reports
-  </a>
-  <a class="nav-link" href="targets.html">
-    <span class="nav-icon">◎</span>Targets &amp; Performance
-  </a>
-  <a class="nav-link" href="announcements.html">
-    <span class="nav-icon">♢</span>Announcements
-  </a>
-  <a class="nav-link" href="chat.html">
-    <span class="nav-icon">▱</span>Team Chat
-  </a>
-</nav>
-
-<div class="nav-divider"></div>
-
-<div class="nav-caption">MANAGEMENT</div>
-
-<nav class="side-nav">
-  <a class="nav-link" href="reports.html">
-    <span class="nav-icon">▥</span>Reports
-  </a>
-</nav>
-
-    <div class="nav-divider"></div>
-
-    <div class="nav-caption">TEAM OPERATIONS</div>
-    <nav class="side-nav">
-      <a class="nav-link" href="attendance.html">Attendance</a>
-      <a class="nav-link" href="#" data-placeholder-module="Dialpad Reports">Dialpad Reports</a>
-      <a class="nav-link" href="targets.html">Targets &amp; Performance</a>
-      <a class="nav-link" href="announcements.html">Announcements</a>
-      <a class="nav-link" href="chat.html">Team Chat</a>
-    </nav>
-
-    <div class="nav-divider"></div>
-
-    <div class="nav-caption">MANAGEMENT</div>
-    <nav class="side-nav">
-      <a class="nav-link" href="reports.html">Reports</a>
-    </nav>
-
-  </div>
-
-  <div class="sidebar-bottom">
-    <div class="manager-user">
-      <div class="manager-avatar">A</div>
-      <div>
-        <strong id="sidebarUserName">Agent</strong>
-        <small>Sales Agent</small>
-      </div>
-    </div>
-  </div>
-
+<div class="sidebar-bottom"><div class="sidebar-avatar" id="sidebarAvatar">A</div><div><strong id="sidebarUserName">Agent Workspace</strong><span>My own data</span></div><span class="more">···</span></div>
 </aside>
 
   <main class="main-area">
@@ -139,9 +65,9 @@
         </div>
 
         <div class="lead-heading-actions">
-          <button class="btn-secondary" id="exportButton">Export CSV</button>
-          <button class="btn-secondary" id="importButton">Import CSV</button>
-          <button class="btn-primary" id="addLeadButton">+ Add Lead</button>
+          <button class="btn-secondary" id="exportButton" data-permission-module="leads" data-permission-action="export">Export CSV</button>
+          <button class="btn-secondary" id="importButton" data-permission-module="leads" data-permission-action="create">Import CSV</button>
+          <button class="btn-primary" id="addLeadButton" data-permission-module="leads" data-permission-action="create">+ Add Lead</button>
           <input type="file" id="importFile" accept=".csv" hidden>
         </div>
       </div>
@@ -238,7 +164,7 @@
           <div class="empty-icon">◎</div>
           <h3>No leads found</h3>
           <p>No matching leads are available for you.</p>
-          <button class="btn-primary" id="emptyAddButton">+ Add Lead</button>
+          <button class="btn-primary" id="emptyAddButton" data-permission-module="leads" data-permission-action="create">+ Add Lead</button>
         </div>
 
         <div class="leads-footer">
@@ -267,24 +193,24 @@
 
       <div class="lead-form-grid">
 
-        <label>
+        <label class="full-width">
           Business Name *
-          <input id="businessName" required placeholder="Business name">
+          <input id="businessName" required placeholder="e.g. Sunrise Cafe">
         </label>
 
         <label>
-          Contact Name
+          Owner / Contact Name *
           <input id="contactName" placeholder="Contact person">
         </label>
 
         <label>
-          Phone *
-          <input id="phone" required placeholder="Phone number">
+          Phone Number *
+          <input id="phone" required placeholder="+1 (555) 000-0000">
         </label>
 
         <label>
-          Email
-          <input id="email" type="email" placeholder="Email address">
+          Email Address *
+          <input id="email" type="email" placeholder="name@business.com">
         </label>
 
         <label>
@@ -295,37 +221,38 @@
             <option>Cafe</option>
             <option>Mini Mart</option>
             <option>Retail</option>
+            <option>Convenience Store</option>
             <option>Other</option>
           </select>
         </label>
 
         <label>
-          City
+          City *
           <input id="city" placeholder="City">
         </label>
 
         <label>
-          State
+          State *
           <input id="state" placeholder="State">
         </label>
 
         <label>
-          Country
-          <input id="country" value="USA">
+          Country *
+          <input id="country" value="USA" placeholder="Country">
         </label>
 
         <label>
           Website
-          <input id="website" placeholder="Website URL">
+          <input id="website" type="url" placeholder="https://">
         </label>
 
         <label>
-          Lead Source
+          Lead Source *
           <select id="source">
             <option>Cold Calling</option>
-            <option>Website</option>
             <option>Referral</option>
-            <option>Social Media</option>
+            <option>Online Form</option>
+            <option>Trade Show</option>
             <option>Other</option>
           </select>
         </label>
@@ -336,30 +263,118 @@
         </label>
 
         <label>
-          Status
+          Status *
           <select id="leadStatus">
             <option>New</option>
+            <option>Assigned</option>
             <option>Contacted</option>
-            <option>Follow-up</option>
             <option>Interested</option>
+            <option>Follow-up</option>
             <option>Negotiation</option>
-            <option>Converted</option>
-            <option>Lost</option>
+            <option>Application Submitted</option>
+            <option>Closed Won</option>
+            <option>Closed Lost</option>
+            <option>Not Interested</option>
           </select>
         </label>
 
         <label>
           Priority
           <select id="priority">
-            <option>High</option>
             <option selected>Medium</option>
+            <option>High</option>
             <option>Low</option>
           </select>
         </label>
 
+        <div class="full-width lead-form-section">Offered Deal / POS Offer</div>
+
+        <label>
+          Offered POS Device
+          <select id="offeredDevice">
+            <option value="">Select device</option>
+            <option>Clover Flex</option>
+            <option>Clover Duo Station</option>
+            <option>Clover Solo Station</option>
+            <option>Clover Mini</option>
+            <option>Clover Pocket</option>
+            <option>Clover Kiosk</option>
+            <option>Other</option>
+          </select>
+        </label>
+
+        <label>
+          Device Quantity
+          <input id="offeredQuantity" type="number" min="0">
+        </label>
+
+        <label>
+          Monthly Lease ($) *
+          <input id="offeredLease" type="number" min="0" step="0.01">
+        </label>
+
+        <label>
+          Processing Rate (%) *
+          <input id="offeredRate" type="number" min="0" step="0.01">
+        </label>
+
+        <label>
+          Transaction Fee ($) *
+          <input id="offeredTransactionFee" type="number" min="0" step="0.01">
+        </label>
+
+        <label>
+          Surcharge / Other Fee
+          <input id="offeredSurcharge">
+        </label>
+
+        <label>
+          Current Transaction Fee ($) *
+          <input id="currentTransactionFee" type="number" min="0" step="0.01">
+        </label>
+
+        <label>
+          Monthly Processing Volume ($)
+          <input id="monthlyVolume" type="number" min="0" placeholder="25000">
+        </label>
+
+        <label>
+          Current POS Provider *
+          <input id="currentProvider" required placeholder="e.g. Clover, Square, Toast">
+        </label>
+
+        <label>
+          Free Trial / Promotion
+          <input id="offeredPromotion">
+        </label>
+
+        <label class="full-width">
+          Offer Details *
+          <textarea id="offeredDetails" rows="2"></textarea>
+        </label>
+
+        <label class="full-width">
+          Agent Remarks
+          <textarea id="remarks" rows="3" placeholder="Merchant requirements, objections, conversation remarks..."></textarea>
+        </label>
+
         <label class="full-width">
           Notes
-          <textarea id="notes" rows="4" placeholder="Additional notes..."></textarea>
+          <textarea id="notes" rows="3" placeholder="Add call notes or useful details..."></textarea>
+        </label>
+
+        <div class="full-width lead-followup-toggle" id="followupBlock">
+          <input type="checkbox" id="createFollowup"> <span>Create a follow-up</span>
+        </div>
+
+        <label id="followupAtField" hidden>
+          Follow-up Date &amp; Time
+          <input id="followupAt" type="datetime-local">
+        </label>
+
+        <label id="followupNoteField" hidden>
+          Follow-up Note
+          <input id="followupNote" placeholder="Discuss pricing and device options">
         </label>
 
       </div>
@@ -377,6 +392,6 @@
 <script src="../../js/api.js"></script>
 <script src="../../js/navigation.js"></script>
 <script src="../../js/permissions.js"></script>
-<script src="../../js/manager-leads.js"></script>
+<script src="../../js/agent-leads.js"></script>
 </body>
 </html>

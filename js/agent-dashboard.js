@@ -70,6 +70,29 @@
       : '<tr><td colspan="4">No target assigned for this month.</td></tr>';
   }
 
+
+  // KPI cards open their module (same as the admin dashboard), only
+  // when the user may open that module.
+  const CARD_MODULE = { 'leads.html': 'leads', 'merchants.html': 'merchants', 'applications.html': 'applications', 'targets.html': 'targets' };
+  document.querySelectorAll('[data-dashboard-link]').forEach(card => {
+    const link = card.dataset.dashboardLink;
+    const module = CARD_MODULE[link];
+    if (module && !api.can(module, 'view')) {
+      card.removeAttribute('data-dashboard-link');
+      card.removeAttribute('role');
+      card.removeAttribute('tabindex');
+      return;
+    }
+    card.style.cursor = 'pointer';
+    card.addEventListener('click', () => { location.href = link; });
+    card.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        location.href = link;
+      }
+    });
+  });
+
   load();
 
   $('refreshManager').onclick = () => load();

@@ -70,6 +70,16 @@
     document.title = `${lead.business || "Lead Details"} | PinnaPay`;
 
     const status = TO_PAGE[lead.status] || lead.status || "New";
+    const has = value => value !== null && value !== undefined && value !== "";
+    const money = value => (has(value) ? `$${value}` : "");
+    const percent = value => (has(value) ? `${value}%` : "");
+    const followupText = item => {
+      const list = Array.isArray(item.followups) ? item.followups : [];
+      if (!list.length) return "No follow-up scheduled.";
+      return list
+        .map(f => `${formatDate(f.at)} — ${f.note || "Follow-up"}${f.done ? " (done)" : ""}`)
+        .join(String.fromCharCode(10));
+    };
     const priority = lead.priority || "Medium";
 
     container.innerHTML = `
@@ -119,6 +129,33 @@
           ${field("Created Date", formatDate(lead.created))}
           ${field("Last Updated", formatDate(lead.updated))}
         </div>
+      </section>
+
+      <section class="details-card">
+        <h3>Offered Deal / POS Offer</h3>
+        <div class="details-grid">
+          ${field("POS Device", lead.offeredDevice)}
+          ${field("Device Quantity", lead.offeredQuantity)}
+          ${field("Monthly Lease", money(lead.offeredLease))}
+          ${field("Processing Rate", percent(lead.offeredRate))}
+          ${field("Transaction Fee", money(lead.offeredTransactionFee))}
+          ${field("Surcharge / Other Fee", lead.offeredSurcharge)}
+          ${field("Current Transaction Fee", money(lead.currentTransactionFee))}
+          ${field("Monthly Processing Volume", money(lead.monthlyVolume))}
+          ${field("Current POS Provider", lead.currentProvider)}
+          ${field("Free Trial / Promotion", lead.offeredPromotion)}
+          ${field("Offer Details", lead.offeredDetails)}
+        </div>
+      </section>
+
+      <section class="details-card">
+        <h3>Agent Remarks</h3>
+        <p class="details-notes">${esc(lead.remarks || "No remarks recorded.")}</p>
+      </section>
+
+      <section class="details-card">
+        <h3>Follow-ups</h3>
+        <p class="details-notes">${esc(followupText(lead))}</p>
       </section>
 
       <section class="details-card">

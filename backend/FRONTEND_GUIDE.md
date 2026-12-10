@@ -103,16 +103,27 @@ anything not allowed, even if a button is visible.
 Full request/response details: [README.md](README.md).
 The admin pages in `js/` are working examples of every endpoint.
 
-## 6. Pages per role
+## 6. Pages per role — one set of files per role
 
 All three dashboards are built: `pages/admin/`, `pages/manager/`,
-`pages/agent/`. Manager and agent pages share the same scripts
-(`js/manager-*.js`, plus `js/agent-dashboard.js` for the agent home); the
-scripts read `session.role` and only change labels and the "assign to"
-dropdowns (an agent can only pick themself). Attendance, targets,
-announcements, chat and reports use the admin scripts on every role.
+`pages/agent/`. Every role has its **own script files**, so a change for one
+role never touches another:
 
-`api.homeFor(role)` sends each role to its own dashboard after login.
+| Page | Admin | Manager | Agent |
+|---|---|---|---|
+| Dashboard | `admin-dashboard.js` | `manager-dashboard.js` | `agent-dashboard.js` |
+| Leads / lead details | `leads*.js`, `leads-details.js` | `manager-leads.js`, `manager-lead-details.js` | `agent-leads.js`, `agent-lead-details.js` |
+| Merchants / details | `merchants.js`, `merchant-details.js` | `manager-merchants.js`, `manager-merchant-details.js` | `agent-merchants.js`, `agent-merchant-details.js` |
+| POS devices | `pos-devices.js` | `manager-pos-devices.js` | `agent-pos-devices.js` |
+| Applications / details | `applications.js`, `applications-details.js` | `manager-applications.js`, `manager-application-details.js` | `agent-applications.js`, `agent-application-details.js` |
+| Attendance, targets, announcements, chat, reports | `attendance.js` … `reports.js` | `manager-attendance.js` … `manager-reports.js` | `agent-attendance.js` … `agent-reports.js` |
+
+The manager/agent lead form has the same fields as the admin form (offered
+deal, remarks, optional follow-up). `api.homeFor(role)` sends each role to its
+own dashboard after login.
+
+**Double saves:** `api.js` ignores a second identical save while the first is
+still running, and disables a form's submit button until its save finishes.
 
 ## 7. Topbar: profile menu and notifications
 

@@ -41,6 +41,7 @@
 
   const session = api.getSession();
   if (!session) return; // api.js redirects to login
+  if (!api.can("applications", "view")) return; // page shows "Access denied"
   const myName = session.name || (session.role === "agent" ? "Agent" : "Manager");
 
   ["managerName", "sidebarName"].forEach(id => { if ($(id)) $(id).textContent = myName; });
