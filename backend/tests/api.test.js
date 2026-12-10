@@ -68,9 +68,16 @@ test('admin creates manager and agents, assigns a team', async () => {
   const m1 = await mk('Mona Manager', 'mona@test.com', 'Manager', { assignedAgents: [a1.data.id] });
   assert.deepEqual(m1.data.assignedAgents, [a1.data.id]);
 
-  // role defaults: manager has no applications / attendance / users
-  assert.equal(m1.data.permissions.applications.view, false);
-  assert.equal(m1.data.permissions.attendance.view, false);
+  // role defaults: manager has applications (view/create/edit), no attendance / users
+  assert.equal(m1.data.permissions.applications.view, true);
+  assert.equal(m1.data.permissions.applications.create, true);
+  assert.equal(m1.data.permissions.applications.delete, false);
+  assert.equal(a1.data.permissions.applications.view, false);
+  assert.equal(m1.data.permissions.attendance.view, true);   // own records only
+  assert.equal(m1.data.permissions.attendance.export, true);
+  assert.equal(m1.data.permissions.attendance.create, false);
+  assert.equal(a1.data.permissions.attendance.view, true);   // own records only
+  assert.equal(a1.data.permissions.attendance.export, false);
   assert.equal(m1.data.permissions.reports.view, true);
   // agent also has no reports
   assert.equal(a1.data.permissions.reports.view, false);
@@ -311,7 +318,8 @@ test('role change resets toggles and team links', async () => {
   const res = await api('PATCH', `/users/${s.a1Id}`, { token: s.admin, body: { role: 'Manager' } });
   assert.equal(res.status, 200);
   assert.equal(res.body.data.role, 'Manager');
-  assert.equal(res.body.data.permissions.applications.view, false); // override from earlier is gone
+  assert.equal(res.body.data.permissions.applications.view, true);  // manager default
+  assert.equal(res.body.data.permissions.applications.delete, false);
   assert.equal(res.body.data.permissions.reports.view, true);       // manager default
 
   const manager = await api('GET', `/users/${s.m1Id}`, { token: s.admin });

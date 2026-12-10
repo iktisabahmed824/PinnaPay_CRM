@@ -77,8 +77,11 @@ Modules: `dashboard leads merchants devices applications attendance dialpad
 targets announcements chat reports users settings` ·
 Actions: `view create edit delete export`.
 
-Default access: Manager has no applications, attendance, users. Agent also
-has no reports. Settings/users changes are admin-only. The backend refuses
+Default access: Manager has applications (view/create/edit) and attendance
+(view/export, own records only) but no users. Agent has attendance view (own
+records only) but no applications, users or reports. Only admin sees and
+exports everyone's attendance (`userIds=id1,id2`). Reports accept `userId`
+for a single-person report. Settings/users changes are admin-only. The backend refuses
 anything not allowed, even if a button is visible.
 
 ## 5. Which endpoint for which page

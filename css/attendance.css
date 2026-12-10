@@ -749,3 +749,68 @@
 .attendance-table-scroll {
     max-width: 100%;
 }
+
+
+/* ==========================================
+   PERSON FILTER + ATTENDANCE REPORT (EXPORT)
+========================================== */
+.attendance-toolbar.has-person-filter {
+    grid-template-columns: minmax(200px, 1fr) 200px 160px 160px auto;
+}
+
+.attendance-report-people {
+    grid-column: 1 / -1;
+}
+
+.attendance-report-list {
+    max-height: 220px;
+    overflow-y: auto;
+    border: 1px solid #E2E6EC;
+    border-radius: 10px;
+    padding: 6px 10px;
+}
+
+.attendance-report-check {
+    display: flex !important;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 0;
+    font-weight: 500 !important;
+    cursor: pointer;
+}
+
+.attendance-report-check input {
+    width: auto !important;
+}
+
+.attendance-report-check small {
+    color: #8991a0;
+    margin-left: auto;
+}
+
+.attendance-report-all {
+    font-weight: 700 !important;
+}
+
+.attendance-report-hint {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: #7b8494;
+    font-size: 13px;
+}
+
+.attendance-report-list .attendance-report-check,
+.attendance-report-people > .attendance-report-check {
+    margin: 0 !important;
+    padding: 5px 0 !important;
+    min-height: 0 !important;
+    line-height: 1.3;
+}
+
+.attendance-report-check input[type="checkbox"] {
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+}

@@ -1,5 +1,5 @@
-/* AGENT ATTENDANCE — copy of js/attendance.js for pages/agent/attendance.html.
-   The backend limits the data to what this agent may see. */
+/* AGENT ATTENDANCE — agent copy of js/manager-attendance.js (pages/agent/attendance.html).
+   The backend returns only the agent's own records. Edit this file for agent-only changes. */
 /* ==========================================
    PINNAPAY CRM - ATTENDANCE MODULE
    (manual entries saved in the backend; ZKTeco sync comes later)
@@ -183,7 +183,10 @@ function renderAttendance() {
         const statusMatch =
             !selectedStatus || record.status === selectedStatus;
 
-        return employeeMatch && dateMatch && statusMatch;
+        const selectedPerson = typeof selectedAttendancePerson === "function" ? selectedAttendancePerson() : "";
+        const personMatch = !selectedPerson || record.userId === selectedPerson;
+
+        return employeeMatch && dateMatch && statusMatch && personMatch;
     });
 
     filteredRecords.sort((a, b) => b.date.localeCompare(a.date));
@@ -489,3 +492,132 @@ if (attendanceApi.can("attendance", "view")) {
     setupEmployeeSuggestions();
     reloadAttendance();
 }
+
+
+/* ==========================================
+   PERSON FILTER + ATTENDANCE REPORT (EXPORT)
+   Admin: any one, several or all agents/managers.
+   Manager / agent: the API only returns their own records.
+========================================== */
+
+const attendanceIsAdmin =
+    String((attendanceApi.getSession() || {}).role || "").toLowerCase() === "admin";
+let attendancePeople = []; // [{ id, name, role }]
+
+async function setupAttendancePeople() {
+    if (!attendanceIsAdmin) return;
+    try {
+        const users = await attendanceApi.lookupUsers();
+        attendancePeople = users
+            .filter(u => u.role === "Agent" || u.role === "Manager")
+            .sort((a, b) => a.role.localeCompare(b.role) || a.name.localeCompare(b.name));
+    } catch {
+        attendancePeople = [];
+    }
+
+    const filter = document.getElementById("attendancePersonFilter");
+    if (filter) {
+        const group = (label, role) => {
+            const people = attendancePeople.filter(p => p.role === role);
+            return people.length
+                ? `<optgroup label="${label}">${people.map(p =>
+                    `<option value="${attendanceEscape(p.id)}">${attendanceEscape(p.name)}</option>`).join("")}</optgroup>`
+                : "";
+        };
+        filter.innerHTML = '<option value="">All Agents &amp; Managers</option>' +
+            group("Managers", "Manager") + group("Agents", "Agent");
+        filter.hidden = false;
+        filter.closest(".attendance-toolbar")?.classList.add("has-person-filter");
+        filter.addEventListener("change", renderAttendance);
+    }
+
+    renderReportPeople();
+}
+
+function selectedAttendancePerson() {
+    const filter = document.getElementById("attendancePersonFilter");
+    return filter && !filter.hidden ? filter.value : "";
+}
+
+function renderReportPeople() {
+    const list = document.getElementById("attendanceReportList");
+    if (!list) return;
+    const term = (document.getElementById("attendanceReportSearch")?.value || "").trim().toLowerCase();
+    const checked = new Set([...list.querySelectorAll("input:checked")].map(i => i.value));
+    list.innerHTML = attendancePeople
+        .filter(p => !term || p.name.toLowerCase().includes(term))
+        .map(p => `
+            <label class="attendance-report-check">
+                <input type="checkbox" value="${attendanceEscape(p.id)}" ${checked.has(p.id) ? "checked" : ""}>
+                ${attendanceEscape(p.name)} <small>${attendanceEscape(p.role)}</small>
+            </label>`)
+        .join("") || '<p class="attendance-report-hint">No one found.</p>';
+}
+
+function openAttendanceReport() {
+    const overlay = document.getElementById("attendanceReportOverlay");
+    if (!overlay) return;
+    document.getElementById("attendanceReportPeopleGroup").hidden = !attendanceIsAdmin;
+    document.getElementById("attendanceReportHint").textContent = attendanceIsAdmin
+        ? "Excel file with each day's check-in, check-out, working hours and status."
+        : "Excel file of your own attendance: check-in, check-out, working hours and status.";
+    const person = selectedAttendancePerson();
+    if (attendanceIsAdmin && person) {
+        document.getElementById("attendanceReportAll").checked = false;
+        renderReportPeople();
+        document.querySelectorAll("#attendanceReportList input").forEach(i => { i.checked = i.value === person; });
+    }
+    overlay.removeAttribute("hidden");
+    overlay.classList.add("active");
+}
+
+function closeAttendanceReport() {
+    const overlay = document.getElementById("attendanceReportOverlay");
+    overlay?.classList.remove("active");
+    overlay?.setAttribute("hidden", "");
+}
+
+async function downloadAttendanceReport(event) {
+    event.preventDefault();
+    const query = {};
+    const from = document.getElementById("attendanceReportFrom").value;
+    const to = document.getElementById("attendanceReportTo").value;
+    if (from) query.from = from;
+    if (to) query.to = to;
+    if (from && to && from > to) {
+        showAttendanceToast("'From' date must be before 'To' date.");
+        return;
+    }
+    if (attendanceIsAdmin && !document.getElementById("attendanceReportAll").checked) {
+        const ids = [...document.querySelectorAll("#attendanceReportList input:checked")].map(i => i.value);
+        if (!ids.length) {
+            showAttendanceToast("Select at least one person, or tick 'All Agents & Managers'.");
+            return;
+        }
+        query.userIds = ids.join(",");
+    }
+    try {
+        await attendanceApi.download("/attendance/export", query, "pinnapay-attendance.csv");
+        closeAttendanceReport();
+        showAttendanceToast("Attendance report downloaded.");
+    } catch (error) {
+        showAttendanceToast(attendanceApi.errorMessage(error));
+    }
+}
+
+document.getElementById("exportAttendanceButton")?.addEventListener("click", openAttendanceReport);
+document.getElementById("closeAttendanceReport")?.addEventListener("click", closeAttendanceReport);
+document.getElementById("cancelAttendanceReport")?.addEventListener("click", closeAttendanceReport);
+document.getElementById("attendanceReportForm")?.addEventListener("submit", downloadAttendanceReport);
+document.getElementById("attendanceReportSearch")?.addEventListener("input", renderReportPeople);
+document.getElementById("attendanceReportAll")?.addEventListener("change", event => {
+    if (event.target.checked) document.querySelectorAll("#attendanceReportList input").forEach(i => { i.checked = false; });
+});
+document.getElementById("attendanceReportList")?.addEventListener("change", event => {
+    if (event.target.checked) document.getElementById("attendanceReportAll").checked = false;
+});
+document.getElementById("attendanceReportOverlay")?.addEventListener("click", event => {
+    if (event.target.id === "attendanceReportOverlay") closeAttendanceReport();
+});
+
+if (attendanceApi.can("attendance", "view")) setupAttendancePeople();

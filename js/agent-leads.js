@@ -1,5 +1,5 @@
 /* AGENT LEADS — agent copy of js/manager-leads.js (pages/agent/leads.html).
-   The backend returns only the agent's own records. */
+   The backend returns only the agent's own records. Edit this file for agent-only changes. */
 
 /* PinnaPay Manager Leads
    Manager-specific controller (data from the backend).
@@ -110,7 +110,11 @@
     const assigned = $("assignedAgent");
 
     filter.innerHTML = '<option value="">All Team Agents</option>';
-    if (String((api.getSession() || {}).role || "").toLowerCase() === "agent") filter.style.display = "none";
+    if (String((api.getSession() || {}).role || "").toLowerCase() === "agent") {
+      filter.style.display = "none";
+      // agents only add leads for themselves: hide the "Assigned Agent" field
+      if ($("assignedAgentField")) $("assignedAgentField").style.display = "none";
+    }
     assigned.innerHTML = '<option value="">Select Agent</option>';
 
     teamAgents.forEach(agent => {
@@ -302,6 +306,11 @@
     const business = $("businessName").value.trim();
     const phone = $("phone").value.trim();
     const agentId = $("assignedAgent").value;
+
+    if (!$("remarks").value.trim()) {
+      notify("Please add Agent Remarks.");
+      return;
+    }
 
     if (!business || !phone || !agentId) {
       notify("Please complete all required fields.");

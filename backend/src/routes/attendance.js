@@ -1,11 +1,24 @@
 const express = require('express');
 const { query, tx } = require('../db');
-const { conflict, notFound, wrap } = require('../lib/errors');
+const { conflict, forbidden, notFound, wrap } = require('../lib/errors');
 const { z, text, uuid, oneOf, validate } = require('../lib/validate');
-const { ownerCondition } = require('../lib/rbac');
+// Attendance is personal: admins see everyone, managers and agents only
+// their own records (not their team's).
+function ownerCondition(ctx, column, sql) {
+  if (ctx.roleKey === 'admin') return 'TRUE';
+  return `${column} = ${sql.param(ctx.id)}::uuid`;
+}
+
+async function resolveAttendanceEmployee(db, ctx, who) {
+  const employee = await resolveEmployee(db, ctx, who);
+  if (ctx.roleKey !== 'admin' && employee.id !== ctx.id) {
+    throw forbidden('You can only manage your own attendance.');
+  }
+  return employee;
+}
 const { SqlParams, likePattern } = require('../lib/sql');
 const { resolveEmployee } = require('../lib/assignment');
-const { sendCsv } = require('../lib/csv');
+const { gridToCsv, sendCsvText } = require('../lib/csv');
 const { audit } = require('../lib/audit');
 const { requirePermission } = require('../middleware/auth');
 
@@ -66,6 +79,7 @@ function listFilters(ctx, q, sql) {
   if (q.to) where.push(`ar.work_date <= ${sql.param(q.to)}::date`);
   if (q.status) where.push(`ar.status = ${sql.param(q.status)}`);
   if (q.userId) where.push(`ar.user_id = ${sql.param(q.userId)}::uuid`);
+  if (q.userIds && q.userIds.length) where.push(`ar.user_id = ANY(${sql.param(q.userIds)}::uuid[])`);
   return where.join(' AND ');
 }
 
@@ -76,6 +90,11 @@ const listQuerySchema = z.object({
   to: dateField.optional(),
   status: oneOf(STATUSES),
   userId: z.string().uuid().optional(),
+  // several people at once: "id1,id2,id3"
+  userIds: z.preprocess(
+    v => (typeof v === 'string' && v.trim() ? v.split(',').map(x => x.trim()) : undefined),
+    z.array(z.string().uuid('Invalid user id')).max(500).optional()
+  ),
   statsDate: dateField.optional(), // day the summary cards are for (frontend: today)
   page: z.coerce.number().int().min(1).optional(),
   pageSize: z.coerce.number().int().min(1).max(500).optional(),
@@ -129,11 +148,20 @@ router.get(
   wrap(async (req, res) => {
     const sql = new SqlParams();
     const where = listFilters(req.user, req.validQuery, sql);
-    const { rows } = await query(`${SELECT} WHERE ${where} ORDER BY ar.work_date DESC, u.name`, sql.values);
+    const { rows } = await query(`${SELECT} WHERE ${where} ORDER BY u.name, ar.work_date DESC`, sql.values);
     await audit(req, 'attendance.export', 'attendance', null, null, { count: rows.length });
-    sendCsv(res, 'pinnapay-attendance',
-      ['employee', 'employeeId', 'date', 'checkIn', 'checkOut', 'workingHours', 'status', 'remarks', 'source'],
-      rows.map(withHours));
+    const people = [...new Set(rows.map(r => r.employee))];
+    const file = people.length === 1
+      ? `pinnapay-attendance-${people[0].replace(/[^A-Za-z0-9]+/g, '-').toLowerCase()}`
+      : 'pinnapay-attendance';
+    // Excel-friendly column titles; one row per person per day
+    const grid = [
+      ['Employee', 'Employee ID', 'Date', 'Check In', 'Check Out', 'Working Hours', 'Status', 'Remarks', 'Source'],
+      ...rows.map(withHours).map(r => [
+        r.employee, r.employeeId, r.date, r.checkIn || '-', r.checkOut || '-', r.workingHours, r.status, r.remarks, r.source,
+      ]),
+    ];
+    sendCsvText(res, file, gridToCsv(grid));
   })
 );
 
@@ -155,7 +183,7 @@ router.post(
   wrap(async (req, res) => {
     const b = req.body;
     const record = await tx(async db => {
-      const employee = await resolveEmployee(db, req.user, { userId: b.userId, employeeCode: b.employeeId });
+      const employee = await resolveAttendanceEmployee(db, req.user, { userId: b.userId, employeeCode: b.employeeId });
       await assertNoDuplicate(db, employee.id, b.date);
       const { rows } = await db.query(
         `INSERT INTO attendance_records (user_id, work_date, status, check_in, check_out, remarks, edited_by)
@@ -180,7 +208,7 @@ router.patch(
       const before = await loadRecord(db, req.user, req.params.id);
       let userId = before.userId;
       if (b.userId !== undefined || b.employeeId !== undefined) {
-        userId = (await resolveEmployee(db, req.user, { userId: b.userId, employeeCode: b.employeeId })).id;
+        userId = (await resolveAttendanceEmployee(db, req.user, { userId: b.userId, employeeCode: b.employeeId })).id;
       }
       const date = b.date ?? before.date;
       if (userId !== before.userId || date !== before.date) await assertNoDuplicate(db, userId, date, before.id);

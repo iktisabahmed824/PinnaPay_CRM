@@ -41,8 +41,11 @@ TEST_DATABASE_URL=postgres://USER:PASS@localhost:5432/pinnapay_test npm test
 - **Roles:** Admin, Manager, Agent. No Super Admin; all admins are equal.
 - **Permissions:** 13 modules × 5 actions (`view create edit delete export`),
   the same grid as the frontend User Management page.
-- **Role defaults:** Manager has no applications, attendance or user
-  management. Agent also has no reports.
+- **Role defaults:** Manager has applications (view/create/edit, own team
+  only) and attendance (view/export, own records only) but no user
+  management. Agent has attendance view (own records only) but no
+  applications, user management or reports. Only admin sees everyone's
+  attendance.
 - **Per-user toggles:** the admin can switch any grid cell on or off for one
   manager/agent. Only differences from the role default are stored, so
   "reset" returns to the default. `users.*` and `settings` create/edit/delete
@@ -164,7 +167,7 @@ Every change is written to the merchant's activity history.
 | POST | `/api/attendance` | `{ userId or employeeId (employee code), date, status, checkIn, checkOut, remarks }` |
 | PATCH | `/api/attendance/:id` | |
 | DELETE | `/api/attendance/:id` | |
-| GET | `/api/attendance/export` | CSV |
+| GET | `/api/attendance/export?from=&to=&userIds=id1,id2` | CSV for Excel (check in / check out per day); `userIds` lets admin pick one or many people |
 
 One record per employee per day. Times are `HH:MM`; a check-out earlier
 than the check-in counts as a night shift ending the next day
@@ -224,8 +227,8 @@ live push (WebSockets) can come later.
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/api/dashboard?months=6` | `kpis`, `leadStatus`, `leadSources`, `leadTrend`, `agentPerformance`, `upcomingFollowups` (next 7 days), `recentActivity`, `myTarget`; managers also get `team` |
-| GET | `/api/reports?period=all\|today\|7\|30\|90\|365` | `kpis` (with conversion rate), `leadStatus`, `applicationStatus`, `merchants`, `agents` |
-| GET | `/api/reports/export?period=` | CSV with the same sections as the frontend export |
+| GET | `/api/reports?period=all\|today\|7\|30\|90\|365&userId=` | optional `userId` = single-person report (must be in scope);  `kpis` (with conversion rate), `leadStatus`, `applicationStatus`, `merchants`, `agents` |
+| GET | `/api/reports/export?period=&userId=` | CSV with the same sections as the frontend export |
 | GET | `/api/search?q=` | top 5 leads, merchants, applications |
 | GET | `/api/notifications` | topbar bell: unread announcements, follow-ups due within a day or overdue, unread chat; each item has `id`, `type`, `title`, `text`, `at`, `link` |
 

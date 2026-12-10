@@ -90,15 +90,21 @@
     const formSelect = $("merchantAgent");
     const filterSelect = $("merchantAgentFilter");
 
-    formSelect.innerHTML =
-      '<option value="">Select assigned agent</option>';
+    const me = api.getSession() || {};
+    const isAgent = String(me.role || "").toLowerCase() === "agent";
+    formSelect.innerHTML = `<option value="">Myself (${escapeHTML(me.name || "Me")})</option>`;
+    // Agents can only add merchants for themselves: no "Assigned Agent" field.
+    const field = formSelect.closest(".merchant-form-field");
+    if (field && isAgent) field.style.display = "none";
 
     const currentFilter = filterSelect.value;
     filterSelect.innerHTML =
       '<option value="">All Assigned Agents</option>';
-    if (String((api.getSession() || {}).role || "").toLowerCase() === "agent") filterSelect.style.display = "none";
+    if (isAgent) filterSelect.style.display = "none";
+    else filterSelect.insertAdjacentHTML("beforeend", `<option value="${escapeHTML(me.id)}">My Merchants</option>`);
 
     assignedAgents.forEach(agent => {
+      if (agent.id === me.id) return; // already the "Myself" option
       const option = document.createElement("option");
       option.value = agent.id;
       option.textContent = agent.name;
@@ -111,7 +117,7 @@
     });
 
     filterSelect.value = currentFilter;
-    if (selectedAgentId) formSelect.value = selectedAgentId;
+    formSelect.value = selectedAgentId && selectedAgentId !== me.id ? selectedAgentId : "";
   }
 
   function render() {
@@ -271,7 +277,11 @@
     const formData = new FormData($("merchantForm"));
     const data = Object.fromEntries(formData.entries());
 
-    const selectedAgent = assignedAgents.find(agent => agent.id === data.agent);
+    // Blank = the signed-in user keeps the merchant themself.
+    const me = api.getSession() || {};
+    const selectedAgent = data.agent
+      ? assignedAgents.find(agent => agent.id === data.agent)
+      : { id: me.id };
 
     if (!selectedAgent) {
       notify("Please select an Agent assigned to your team.");

@@ -1,8 +1,8 @@
 const express = require('express');
 const { query } = require('../db');
-const { wrap } = require('../lib/errors');
+const { forbidden, wrap } = require('../lib/errors');
 const { z, validate } = require('../lib/validate');
-const { can, ownerCondition } = require('../lib/rbac');
+const { can, ownerCondition, canSeeOwner } = require('../lib/rbac');
 const { SqlParams } = require('../lib/sql');
 const { gridToCsv, sendCsvText } = require('../lib/csv');
 const { audit } = require('../lib/audit');
@@ -11,9 +11,23 @@ const { requirePermission } = require('../middleware/auth');
 const router = express.Router();
 
 // Report period, same choices as the frontend Reports page.
+// userId: one person's report (admin: anyone; manager: self or a team agent)
 const periodSchema = z.object({
   period: z.enum(['all', 'today', '7', '30', '90', '365']).optional(),
+  userId: z.string().uuid().optional(),
 });
+
+async function reportPerson(ctx, userId) {
+  if (!userId) return null;
+  if (!canSeeOwner(ctx, userId)) throw forbidden('You can only see reports for yourself or your team.');
+  const { rows } = await query(
+    `SELECT u.id, u.name, r.name AS role FROM users u JOIN roles r ON r.id = u.role_id
+      WHERE u.id = $1 AND u.deleted_at IS NULL`,
+    [userId]
+  );
+  if (!rows[0]) throw forbidden('You can only see reports for yourself or your team.');
+  return rows[0];
+}
 
 function periodCondition(period, column) {
   if (!period || period === 'all') return 'TRUE';
@@ -23,15 +37,18 @@ function periodCondition(period, column) {
 
 const pct = (n, total) => (total ? Math.round((n / total) * 1000) / 10 : 0);
 
-async function buildReport(ctx, period) {
+async function buildReport(ctx, period, userId) {
   const showApps = can(ctx, 'applications', 'view');
+  const person = await reportPerson(ctx, userId);
+  // everyone the user may see, or just the chosen person
+  const scope = (column, sql) => (person ? `${column} = ${sql.param(person.id)}::uuid` : ownerCondition(ctx, column, sql));
 
   const ls = new SqlParams();
-  const leadWhere = `l.deleted_at IS NULL AND ${ownerCondition(ctx, 'l.assigned_to', ls)} AND ${periodCondition(period, 'l.created_at')}`;
+  const leadWhere = `l.deleted_at IS NULL AND ${scope('l.assigned_to', ls)} AND ${periodCondition(period, 'l.created_at')}`;
   const ms = new SqlParams();
-  const merchantWhere = `m.deleted_at IS NULL AND ${ownerCondition(ctx, 'm.owner_agent_id', ms)} AND ${periodCondition(period, 'm.created_at')}`;
+  const merchantWhere = `m.deleted_at IS NULL AND ${scope('m.owner_agent_id', ms)} AND ${periodCondition(period, 'm.created_at')}`;
   const as = new SqlParams();
-  const appWhere = `a.deleted_at IS NULL AND ${ownerCondition(ctx, 'a.agent_id', as)} AND ${periodCondition(period, 'a.created_at')}`;
+  const appWhere = `a.deleted_at IS NULL AND ${scope('a.agent_id', as)} AND ${periodCondition(period, 'a.created_at')}`;
 
   const [leadStatus, merchants, apps, agents] = await Promise.all([
     query(`SELECT l.status, count(*)::int AS count FROM leads l WHERE ${leadWhere} GROUP BY l.status ORDER BY count DESC, l.status`, ls.values),
@@ -61,6 +78,7 @@ async function buildReport(ctx, period) {
 
   return {
     period: period || 'all',
+    person,
     kpis: {
       leads: totalLeads,
       merchants: m.total,
@@ -80,7 +98,7 @@ router.get(
   requirePermission('reports', 'view'),
   validate(periodSchema, 'query'),
   wrap(async (req, res) => {
-    res.json(await buildReport(req.user, req.validQuery.period));
+    res.json(await buildReport(req.user, req.validQuery.period, req.validQuery.userId));
   })
 );
 
@@ -90,11 +108,12 @@ router.get(
   requirePermission('reports', 'export'),
   validate(periodSchema, 'query'),
   wrap(async (req, res) => {
-    const r = await buildReport(req.user, req.validQuery.period);
+    const r = await buildReport(req.user, req.validQuery.period, req.validQuery.userId);
     const grid = [
       ['PINNAPAY CRM REPORT'],
       ['Generated', new Date().toISOString()],
       ['Period', r.period],
+      ...(r.person ? [['Report For', `${r.person.name} (${r.person.role})`]] : []),
       [],
       ['OVERVIEW'],
       ['Metric', 'Value'],
@@ -115,8 +134,9 @@ router.get(
       [], ['AGENT PERFORMANCE'], ['Agent', 'Leads', 'Converted', 'Conversion Rate'],
       ...r.agents.map(a => [a.name, a.total, a.converted, `${a.rate}%`])
     );
-    await audit(req, 'report.export', 'report', null, null, { period: r.period });
-    sendCsvText(res, 'PinnaPay_Report', gridToCsv(grid));
+    await audit(req, 'report.export', 'report', null, null, { period: r.period, userId: r.person?.id || null });
+    const file = r.person ? `PinnaPay_Report_${r.person.name.replace(/[^A-Za-z0-9]+/g, '_')}` : 'PinnaPay_Report';
+    sendCsvText(res, file, gridToCsv(grid));
   })
 );
 

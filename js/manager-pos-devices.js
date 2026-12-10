@@ -119,7 +119,7 @@
                 ? `<div class="device-image-wrap"><img class="device-image" src="${esc(image)}" alt="${esc(device.name)}"></div>`
                 : `<div class="device-avatar">▣</div>`}
               <div>
-                <strong>${esc(device.name || "Unnamed device")}</strong>
+                <strong><a class="device-detail-link" href="device-details.html?id=${encodeURIComponent(device.id)}">${esc(device.name || "Unnamed device")}</a></strong>
                 <small>${esc(device.type || "")}</small>
               </div>
             </div>

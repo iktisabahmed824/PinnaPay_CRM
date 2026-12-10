@@ -223,6 +223,47 @@ function renderKPIs(kpis) {
    RENDER ALL
 ========================================= */
 
+/* =========================================
+   ONE PERSON'S REPORT
+   Admin: any manager or agent. Manager: themself or a team agent.
+========================================= */
+
+function selectedPerson() {
+    const select = document.getElementById("reportPerson");
+    return select ? select.value : "";
+}
+
+function reportQuery() {
+    const query = { period: selectedPeriod() };
+    if (selectedPerson()) query.userId = selectedPerson();
+    return query;
+}
+
+async function fillReportPeople() {
+    const select = document.getElementById("reportPerson");
+    if (!select) return;
+    const me = reportsApi.getSession() || {};
+    const role = String(me.role || "").toLowerCase();
+    if (role === "agent") { select.style.display = "none"; return; }
+
+    let users = [];
+    try { users = await reportsApi.lookupUsers(); } catch { users = []; }
+    const option = (u, label) => `<option value="${u.id}">${String(label || u.name).replace(/[&<>"']/g, "")}</option>`;
+
+    if (role === "admin") {
+        const managers = users.filter(u => u.role === "Manager");
+        const agents = users.filter(u => u.role === "Agent");
+        select.innerHTML = '<option value="">All Team (everyone)</option>' +
+            (managers.length ? `<optgroup label="Managers">${managers.map(u => option(u)).join("")}</optgroup>` : "") +
+            (agents.length ? `<optgroup label="Agents">${agents.map(u => option(u)).join("")}</optgroup>` : "");
+    } else {
+        const team = users.filter(u => (me.teamAgentIds || []).includes(u.id));
+        select.innerHTML = '<option value="">My Team (everyone)</option>' +
+            option({ id: me.id, name: me.name }, `Myself (${me.name || "Me"})`) +
+            team.map(u => option(u)).join("");
+    }
+}
+
 function selectedPeriod() {
     return document.getElementById("reportPeriod").value || "all";
 }
@@ -231,7 +272,7 @@ async function renderReports() {
 
     let report;
     try {
-        report = await reportsApi.get("/reports", { period: selectedPeriod() });
+        report = await reportsApi.get("/reports", reportQuery());
     } catch (error) {
         const message = reportsApi.errorMessage(error);
         if (window.showToast) window.showToast(message);
@@ -260,7 +301,7 @@ async function renderReports() {
 
 async function exportReportCSV() {
     try {
-        await reportsApi.download("/reports/export", { period: selectedPeriod() }, "PinnaPay_Report.csv");
+        await reportsApi.download("/reports/export", reportQuery(), "PinnaPay_Report.csv");
     } catch (error) {
         const message = reportsApi.errorMessage(error);
         if (window.showToast) window.showToast(message);
@@ -275,6 +316,11 @@ async function exportReportCSV() {
 
 document.getElementById("reportPeriod")
     .addEventListener("change", renderReports);
+
+document.getElementById("reportPerson")
+    ?.addEventListener("change", renderReports);
+
+fillReportPeople();
 
 document.getElementById("exportReports")
     .addEventListener("click", exportReportCSV);

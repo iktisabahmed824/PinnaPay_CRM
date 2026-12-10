@@ -1,0 +1,93 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Device Details | PinnaPay CRM</title>
+  <link rel="stylesheet" href="../../css/global.css">
+  <link rel="stylesheet" href="../../css/dashboard.css">
+  <link rel="stylesheet" href="../../css/device-details.css">
+  <style>html:not(.pp-nav-ready) .side-nav{visibility:hidden}</style>
+</head>
+<body data-module="devices">
+<div class="app-shell">
+
+  <aside class="sidebar">
+    <a class="brand-lockup sidebar-brand" href="dashboard.html">
+      <img src="../../assets/pinnapay-mark.png" alt="PinnaPay">
+      <div>
+        <strong>PinnaPay</strong>
+        <span>POS Sales CRM</span>
+      </div>
+    </a>
+
+    <div class="nav-caption">WORKSPACE</div>
+
+    <nav class="side-nav">
+      <a class="nav-link" href="dashboard.html"><span class="nav-icon">▦</span>Dashboard</a>
+      <a class="nav-link" href="leads.html"><span class="nav-icon">♙</span>Leads</a>
+      <a class="nav-link" href="merchants.html"><span class="nav-icon">▤</span>Merchants</a>
+      <a class="nav-link active" href="pos-devices.html"><span class="nav-icon">▣</span>POS Devices</a>
+      <a class="nav-link" href="applications.html"><span class="nav-icon">▧</span>Applications</a>
+
+      <div class="nav-divider"></div>
+      <div class="nav-caption">TEAM OPERATIONS</div>
+
+      <a class="nav-link" href="attendance.html"><span class="nav-icon">▦</span>Attendance</a>
+      <a class="nav-link" href="#" data-placeholder-module="Dialpad Reports"><span class="nav-icon">◉</span>Dialpad Reports</a>
+      <a class="nav-link" href="targets.html"><span class="nav-icon">◎</span>Targets &amp; Performance</a>
+      <a class="nav-link" href="announcements.html"><span class="nav-icon">♢</span>Announcements</a>
+      <a class="nav-link" href="chat.html"><span class="nav-icon">▱</span>Team Chat</a>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <div class="sidebar-avatar" id="sidebarAvatar">A</div>
+      <div>
+        <strong id="sidebarUserName">Agent Workspace</strong>
+        <span>My own data</span>
+      </div>
+      <span class="more">···</span>
+    </div>
+  </aside>
+
+  <main class="main-area">
+    <header class="topbar">
+      <div class="breadcrumb">
+        <a href="pos-devices.html">POS Devices</a>
+        <b>/</b>
+        <strong>Device Details</strong>
+      </div>
+      <div class="topbar-actions">
+        <div class="top-profile">
+          <div class="profile-avatar" id="topProfileAvatar">A</div>
+          <div><strong id="topProfileName">Agent</strong><span>Sales Agent</span></div>
+          <button id="logoutButton" title="Sign out">⌄</button>
+        </div>
+      </div>
+    </header>
+
+    <section class="device-details-content">
+      <div class="details-heading">
+        <div>
+          <div class="eyebrow">DEVICE MANAGEMENT</div>
+          <h1>Device Details</h1>
+          <p>View and manage POS device information.</p>
+        </div>
+        <a class="back-devices-btn" href="pos-devices.html">← Back to Devices</a>
+      </div>
+
+      <div id="deviceDetailsContent">
+        <div class="details-loading">Loading device details...</div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="device-toast" id="detailsToast"></div>
+
+<script src="../../js/api.js"></script>
+<script src="../../js/navigation.js"></script>
+<script src="../../js/agent-device-details.js"></script>
+</body>
+</html>

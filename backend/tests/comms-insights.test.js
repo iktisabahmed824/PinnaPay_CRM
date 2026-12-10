@@ -184,7 +184,9 @@ test('dashboard: scoped figures, sources, statuses, trend, manager team', async 
 
   const mgr = await api('GET', '/dashboard?months=3', { token: t.m1.token });
   assert.equal(mgr.body.kpis.leads, 2); // team only
-  assert.equal(mgr.body.kpis.openApplications, null); // no applications access
+  assert.equal(mgr.body.kpis.openApplications, 0); // managers have applications by default
+  const agentDash = await api('GET', '/dashboard', { token: t.a2.token });
+  assert.equal(agentDash.body.kpis.openApplications, null); // agents: no applications access
   assert.equal(mgr.body.leadTrend.length, 3);
   assert.equal(mgr.body.team.agentsCount, 1);
   assert.equal(mgr.body.team.agents[0].merchants, 1);
@@ -232,7 +234,21 @@ test('reports: conversion, statuses, period filter, permissions, CSV', async () 
 
   const mgr = await api('GET', '/reports', { token: t.m1.token });
   assert.equal(mgr.body.kpis.leads, 2);
-  assert.equal(mgr.body.applicationStatus, null);
+  assert.deepEqual(mgr.body.applicationStatus, []); // managers have applications by default
+  const agentReport = await api('GET', '/reports', { token: t.a2.token });
+  assert.equal(agentReport.status, 403); // agents: no reports by default
+
+  // one person's report: admin anyone, manager self or team agent only
+  const aliOnly = await api('GET', `/reports?userId=${t.a1.id}`, { token: t.admin.token });
+  assert.equal(aliOnly.status, 200);
+  assert.equal(aliOnly.body.person.name, 'Ali Shah');
+  assert.deepEqual(aliOnly.body.agents.map(a => a.name), ['Ali Shah']);
+  const mgrAli = await api('GET', `/reports?userId=${t.a1.id}`, { token: t.m1.token });
+  assert.equal(mgrAli.status, 200);
+  const mgrSara = await api('GET', `/reports?userId=${t.a2.id}`, { token: t.m1.token });
+  assert.equal(mgrSara.status, 403); // not in Mona's team
+  const aliCsv = await api('GET', `/reports/export?userId=${t.a1.id}`, { token: t.admin.token });
+  assert.match(aliCsv.body, /Report For,Ali Shah \(Agent\)/);
 
   const badPeriod = await api('GET', '/reports?period=forever', { token: t.admin.token });
   assert.equal(badPeriod.status, 400);

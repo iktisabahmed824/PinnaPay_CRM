@@ -176,6 +176,15 @@
 
                     <button
                         type="button"
+                        class="attendance-btn attendance-btn-secondary"
+                        id="exportAttendanceButton"
+                        data-permission-module="attendance"
+                        data-permission-action="export">
+                        ⇩ Export Report
+                    </button>
+
+                    <button
+                        type="button"
                         class="attendance-btn attendance-btn-primary"
                         id="addAttendanceButton" data-permission-module="attendance" data-permission-action="create">
                         + Add Attendance
@@ -281,6 +290,14 @@
 
                 </div>
 
+                <select
+                    id="attendancePersonFilter"
+                    class="attendance-filter-select"
+                    aria-label="Filter by person"
+                    hidden>
+                    <option value="">All Agents &amp; Managers</option>
+                </select>
+
                 <input
                     type="date"
                     id="attendanceDateFilter"
@@ -378,6 +395,73 @@
 
     </main>
 
+</div>
+
+<!-- ATTENDANCE REPORT (EXPORT) MODAL -->
+<div
+    class="attendance-modal-overlay"
+    id="attendanceReportOverlay"
+    hidden>
+
+    <div
+        class="attendance-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="attendanceReportTitle">
+
+        <div class="attendance-modal-header">
+            <div>
+                <div class="attendance-modal-eyebrow">ATTENDANCE REPORT</div>
+                <h2 id="attendanceReportTitle">Export Attendance</h2>
+            </div>
+            <button
+                type="button"
+                class="attendance-modal-close"
+                id="closeAttendanceReport"
+                aria-label="Close">
+                ×
+            </button>
+        </div>
+
+        <form id="attendanceReportForm">
+            <div class="attendance-form-grid">
+
+                <div class="attendance-form-group attendance-report-people" id="attendanceReportPeopleGroup" hidden>
+                    <label>Employees <span>*</span></label>
+                    <input type="text" id="attendanceReportSearch" placeholder="Search name...">
+                    <label class="attendance-report-check attendance-report-all">
+                        <input type="checkbox" id="attendanceReportAll" checked>
+                        All Agents &amp; Managers
+                    </label>
+                    <div class="attendance-report-list" id="attendanceReportList"></div>
+                </div>
+
+                <div class="attendance-form-group">
+                    <label for="attendanceReportFrom">From</label>
+                    <input type="date" id="attendanceReportFrom">
+                </div>
+
+                <div class="attendance-form-group">
+                    <label for="attendanceReportTo">To</label>
+                    <input type="date" id="attendanceReportTo">
+                </div>
+
+                <p class="attendance-report-hint" id="attendanceReportHint">
+                    Excel file with each day's check-in, check-out, working hours and status.
+                </p>
+
+            </div>
+
+            <div class="attendance-modal-footer">
+                <button type="button" class="attendance-btn attendance-btn-secondary" id="cancelAttendanceReport">
+                    Cancel
+                </button>
+                <button type="submit" class="attendance-btn attendance-btn-primary">
+                    ⇩ Download Excel
+                </button>
+            </div>
+        </form>
+    </div>
 </div>
 
 <!-- ADD / EDIT MODAL -->

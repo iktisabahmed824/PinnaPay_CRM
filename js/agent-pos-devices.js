@@ -1,5 +1,5 @@
 /* AGENT POS-DEVICES — agent copy of js/manager-pos-devices.js (pages/agent/pos-devices.html).
-   The backend returns only the agent's own records. */
+   The backend returns only the agent's own records. Edit this file for agent-only changes. */
 /* PINNAPAY CRM - MANAGER / AGENT POS DEVICES (data from the backend)
    The backend returns only allocations to merchants inside the user's scope
    (manager: own + team, agent: own), and only lets them change those. */
@@ -121,7 +121,7 @@
                 ? `<div class="device-image-wrap"><img class="device-image" src="${esc(image)}" alt="${esc(device.name)}"></div>`
                 : `<div class="device-avatar">▣</div>`}
               <div>
-                <strong>${esc(device.name || "Unnamed device")}</strong>
+                <strong><a class="device-detail-link" href="device-details.html?id=${encodeURIComponent(device.id)}">${esc(device.name || "Unnamed device")}</a></strong>
                 <small>${esc(device.type || "")}</small>
               </div>
             </div>

@@ -104,8 +104,10 @@ test('applications: when switched on for an agent, only their own show', async (
 // Attendance
 // ---------------------------------------------------------------------
 test('attendance: admin records by employee code, hours computed, night shift', async () => {
-  const denied = await api('GET', '/attendance', { token: t.m1.token });
-  assert.equal(denied.status, 403); // managers have no attendance by default
+  const cannotAdd = await api('POST', '/attendance', {
+    token: t.m1.token, body: { userId: t.m1.id, date: '2026-12-01', status: 'Present' },
+  });
+  assert.equal(cannotAdd.status, 403); // managers can view/export their own, not add
 
   await api('PATCH', `/users/${t.a1.id}`, { token: t.admin.token, body: { employeeCode: 'PP-001' } });
 
@@ -152,29 +154,58 @@ test('attendance: admin records by employee code, hours computed, night shift', 
   assert.equal(list.body.stats.totalEmployees, 4);
 });
 
-test('attendance: manager scope when switched on, edit and delete', async () => {
-  await api('PUT', `/users/${t.m1.id}/permissions`, {
-    token: t.admin.token, body: { permissions: { attendance: { view: true, create: true, edit: true } } },
-  });
-  const list = await api('GET', '/attendance', { token: t.m1.token });
-  assert.equal(list.body.total, 2); // own + Ali, not Sara
-  assert.ok(!list.body.data.some(r => r.employee === 'Sara Khan'));
+test('attendance: managers and agents see only their own; admin reports one, several or all', async () => {
+  // manager: only their own record (not their agent Ali's)
+  const mgrList = await api('GET', '/attendance', { token: t.m1.token });
+  assert.equal(mgrList.status, 200);
+  assert.deepEqual(mgrList.body.data.map(r => r.employee), ['Mona Manager']);
+  assert.equal(mgrList.body.stats.totalEmployees, 1);
+  const peek = await api('GET', `/attendance?userId=${t.a1.id}`, { token: t.m1.token });
+  assert.equal(peek.body.total, 0); // filtering for someone else gives nothing
 
+  // agent: only their own
+  const aliList = await api('GET', '/attendance', { token: t.a1.token });
+  assert.deepEqual(aliList.body.data.map(r => r.employee), ['Ali Shah']);
+  const aliExport = await api('GET', '/attendance/export', { token: t.a1.token });
+  assert.equal(aliExport.status, 403); // agents can view, not export
+
+  // manager export = own records only
+  const mgrCsv = await api('GET', '/attendance/export', { token: t.m1.token });
+  assert.equal(mgrCsv.status, 200);
+  assert.match(mgrCsv.body, /Mona Manager/);
+  assert.doesNotMatch(mgrCsv.body, /Ali Shah|Sara Khan/);
+
+  // even with edit switched on, a manager can only change their own
+  await api('PUT', `/users/${t.m1.id}/permissions`, {
+    token: t.admin.token, body: { permissions: { attendance: { create: true, edit: true } } },
+  });
   const outside = await api('POST', '/attendance', {
-    token: t.m1.token, body: { userId: t.a2.id, date: '2026-12-02', status: 'Present' },
+    token: t.m1.token, body: { userId: t.a1.id, date: '2026-12-02', status: 'Present' },
   });
   assert.equal(outside.status, 403);
+  const notMine = await api('PATCH', `/attendance/${s.att1}`, { token: t.m1.token, body: { checkOut: '18:00' } });
+  assert.equal(notMine.status, 404);
 
-  const edit = await api('PATCH', `/attendance/${s.att1}`, { token: t.m1.token, body: { checkOut: '18:00' } });
+  const edit = await api('PATCH', `/attendance/${s.att1}`, { token: t.admin.token, body: { checkOut: '18:00' } });
   assert.equal(edit.status, 200);
   assert.equal(edit.body.data.workingHours, '9h 0m');
-  assert.equal(edit.body.data.editedBy, 'Mona Manager');
+  assert.equal(edit.body.data.editedBy, 'Admin One');
 
   const noDelete = await api('DELETE', `/attendance/${s.att1}`, { token: t.m1.token });
-  assert.equal(noDelete.status, 403);
+  assert.equal(noDelete.status, 403); // no delete permission
 
+  // admin: everyone, one person, or several (Excel-friendly columns)
   const csv = await api('GET', '/attendance/export', { token: t.admin.token });
+  assert.match(csv.body, /Employee,Employee ID,Date,Check In,Check Out,Working Hours,Status/);
   assert.match(csv.body, /Ali Shah,PP-001,2026-12-01,09:00,18:00,9h 0m,Present/);
+  assert.match(csv.body, /Sara Khan/);
+  const one = await api('GET', `/attendance/export?userIds=${t.a2.id}`, { token: t.admin.token });
+  assert.match(one.body, /Sara Khan,.*,21:00,06:00,9h 0m,Late/);
+  assert.doesNotMatch(one.body, /Ali Shah|Mona Manager/);
+  const two = await api('GET', `/attendance?userIds=${t.a1.id},${t.m1.id}`, { token: t.admin.token });
+  assert.deepEqual(two.body.data.map(r => r.employee).sort(), ['Ali Shah', 'Mona Manager']);
+  const bad = await api('GET', '/attendance?userIds=nope', { token: t.admin.token });
+  assert.equal(bad.status, 400);
 
   const del = await api('DELETE', `/attendance/${s.att1}`, { token: t.admin.token });
   assert.equal(del.status, 204);

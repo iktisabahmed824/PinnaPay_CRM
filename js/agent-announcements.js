@@ -1,5 +1,5 @@
-/* AGENT ANNOUNCEMENTS — copy of js/announcements.js for pages/agent/announcements.html.
-   The backend limits the data to what this agent may see. */
+/* AGENT ANNOUNCEMENTS — agent copy of js/manager-announcements.js (pages/agent/announcements.html).
+   The backend returns only the agent's own records. Edit this file for agent-only changes. */
 
 /* =========================================
    PINNAPAY ANNOUNCEMENTS

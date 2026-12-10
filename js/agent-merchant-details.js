@@ -1,5 +1,5 @@
 /* AGENT MERCHANT-DETAILS — agent copy of js/manager-merchant-details.js (pages/agent/merchant-details.html).
-   The backend returns only the agent's own records. */
+   The backend returns only the agent's own records. Edit this file for agent-only changes. */
 
 /* PINNAPAY CRM - MANAGER MERCHANT DETAILS */
 

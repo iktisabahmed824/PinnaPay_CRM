@@ -1,5 +1,5 @@
-/* AGENT CHAT — copy of js/chat.js for pages/agent/chat.html.
-   The backend limits the data to what this agent may see. */
+/* AGENT CHAT — agent copy of js/manager-chat.js (pages/agent/chat.html).
+   The backend returns only the agent's own records. Edit this file for agent-only changes. */
 /* =========================================
    PINNAPAY CHAT (data from the backend)
    - "group_main": company group

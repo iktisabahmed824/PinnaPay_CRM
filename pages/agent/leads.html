@@ -257,7 +257,7 @@
           </select>
         </label>
 
-        <label>
+        <label id="assignedAgentField">
           Assigned Agent *
           <select id="assignedAgent" required></select>
         </label>
@@ -314,12 +314,12 @@
         </label>
 
         <label>
-          Processing Rate (%) *
+          Credit Card Rate (%) *
           <input id="offeredRate" type="number" min="0" step="0.01">
         </label>
 
         <label>
-          Transaction Fee ($) *
+          Debit Card Rate (%) *
           <input id="offeredTransactionFee" type="number" min="0" step="0.01">
         </label>
 
@@ -354,8 +354,8 @@
         </label>
 
         <label class="full-width">
-          Agent Remarks
-          <textarea id="remarks" rows="3" placeholder="Merchant requirements, objections, conversation remarks..."></textarea>
+          Agent Remarks *
+          <textarea id="remarks" required rows="3" placeholder="Merchant requirements, objections, conversation remarks..."></textarea>
         </label>
 
         <label class="full-width">

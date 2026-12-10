@@ -1,5 +1,5 @@
-/* AGENT TARGETS — copy of js/targets.js for pages/agent/targets.html.
-   The backend limits the data to what this agent may see. */
+/* AGENT TARGETS — agent copy of js/manager-targets.js (pages/agent/targets.html).
+   The backend returns only the agent's own records. Edit this file for agent-only changes. */
 
 /* PINNAPAY TARGETS & PERFORMANCE (data from the backend) */
 

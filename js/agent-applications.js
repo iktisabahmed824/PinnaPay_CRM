@@ -1,5 +1,5 @@
 /* AGENT APPLICATIONS — agent copy of js/manager-applications.js (pages/agent/applications.html).
-   The backend returns only the agent's own records. */
+   The backend returns only the agent's own records. Edit this file for agent-only changes. */
 /* PINNAPAY CRM - MANAGER / AGENT APPLICATIONS (data from the backend)
    The backend only returns applications of the signed-in user and, for a
    manager, their assigned agents. The same file serves pages/manager and

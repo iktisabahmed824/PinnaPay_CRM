@@ -137,8 +137,8 @@
           ${field("POS Device", lead.offeredDevice)}
           ${field("Device Quantity", lead.offeredQuantity)}
           ${field("Monthly Lease", money(lead.offeredLease))}
-          ${field("Processing Rate", percent(lead.offeredRate))}
-          ${field("Transaction Fee", money(lead.offeredTransactionFee))}
+          ${field("Credit Card Rate", percent(lead.offeredRate))}
+          ${field("Debit Card Rate", percent(lead.offeredTransactionFee))}
           ${field("Surcharge / Other Fee", lead.offeredSurcharge)}
           ${field("Current Transaction Fee", money(lead.currentTransactionFee))}
           ${field("Monthly Processing Volume", money(lead.monthlyVolume))}
