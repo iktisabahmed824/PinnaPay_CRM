@@ -504,13 +504,13 @@ function renderTargetsTable(records) {
 
             <td>
                 <div class="target-action-buttons">
-                    <button class="target-action-btn"
+                    ${targetsApi.can("targets", "edit") ? `<button class="target-action-btn"
                         title="Edit"
-                        onclick="editTarget('${record.id}')">✎</button>
+                        onclick="editTarget('${record.id}')">✎</button>` : ""}
 
-                    <button class="target-action-btn delete"
+                    ${targetsApi.can("targets", "delete") ? `<button class="target-action-btn delete"
                         title="Delete"
-                        onclick="deleteTarget('${record.id}')">×</button>
+                        onclick="deleteTarget('${record.id}')">×</button>` : ""}
                 </div>
             </td>
         `;

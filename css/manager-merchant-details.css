@@ -345,3 +345,15 @@
     align-items: flex-start;
   }
 }
+
+.merchant-detail-link {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.merchant-detail-link:hover {
+  color: #f36b21;
+  text-decoration: underline;
+}

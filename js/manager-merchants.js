@@ -69,7 +69,13 @@
   }
 
   async function loadTeam() {
-    const ids = (api.getSession() || {}).teamAgentIds || [];
+    const me = api.getSession() || {};
+    // An agent works only on their own merchants.
+    if (String(me.role || "").toLowerCase() === "agent") {
+      assignedAgents = [{ id: me.id, name: me.name || "Me" }];
+      return;
+    }
+    const ids = me.teamAgentIds || [];
     try {
       const users = await api.lookupUsers();
       assignedAgents = users.filter(u => ids.includes(u.id));
@@ -96,6 +102,7 @@
     const currentFilter = filterSelect.value;
     filterSelect.innerHTML =
       '<option value="">All Assigned Agents</option>';
+    if (String((api.getSession() || {}).role || "").toLowerCase() === "agent") filterSelect.style.display = "none";
 
     assignedAgents.forEach(agent => {
       const option = document.createElement("option");
@@ -168,7 +175,13 @@
               ${escapeHTML((merchant.business || "?").charAt(0).toUpperCase())}
             </div>
             <div>
-              <strong>${escapeHTML(merchant.business || "Unnamed Business")}</strong>
+              <strong>
+                <a
+                  class="merchant-detail-link"
+                  href="merchant-details.html?id=${encodeURIComponent(merchant.id)}">
+                  ${escapeHTML(merchant.business || "Unnamed Business")}
+                </a>
+              </strong>
               <small>${escapeHTML(merchant.address || "Address not added")}</small>
             </div>
           </div>
@@ -316,7 +329,7 @@
   }
 
   function initializeProfile() {
-    const name = session?.name || "Manager";
+    const name = session?.name || (session?.role === "agent" ? "Agent" : "Manager");
     const initial = name.charAt(0).toUpperCase();
 
     $("sidebarUserName").textContent = name;
@@ -364,7 +377,7 @@
     session = api.getSession();
 
     if (!session) return; // api.js redirects to login
-    if (String(session.role || "").toLowerCase() !== "manager") {
+    if (!["manager", "agent"].includes(String(session.role || "").toLowerCase())) {
       window.location.href = "../login.html";
       return;
     }

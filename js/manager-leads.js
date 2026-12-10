@@ -70,6 +70,11 @@
 
   async function loadTeamAgents() {
     const me = api.getSession() || {};
+    // An agent works only on their own leads.
+    if (String(me.role || "").toLowerCase() === "agent") {
+      teamAgents = [{ id: me.id, name: me.name || "Me" }];
+      return;
+    }
     const ids = me.teamAgentIds || [];
     try {
       const users = await api.lookupUsers();
@@ -84,6 +89,7 @@
     const assigned = $("assignedAgent");
 
     filter.innerHTML = '<option value="">All Team Agents</option>';
+    if (String((api.getSession() || {}).role || "").toLowerCase() === "agent") filter.style.display = "none";
     assigned.innerHTML = '<option value="">Select Agent</option>';
 
     teamAgents.forEach(agent => {
@@ -104,7 +110,7 @@
 
     if (!session) return; // api.js redirects to login
 
-    if (String(session.role || "").toLowerCase() !== "manager") {
+    if (!["manager", "agent"].includes(String(session.role || "").toLowerCase())) {
       window.location.href = "../login.html";
       return;
     }
@@ -120,7 +126,7 @@
   }
 
   function setUserInformation() {
-    const name = session.name || session.username || "Manager";
+    const name = session.name || session.username || (session.role === "agent" ? "Agent" : "Manager");
 
     $("sidebarUserName").textContent = name;
     $("topUserName").textContent = name;

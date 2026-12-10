@@ -82,6 +82,7 @@
     const r = String(role || "").toLowerCase();
     if (r === "admin") return url("pages/admin/dashboard.html");
     if (r === "manager") return url("pages/manager/dashboard.html");
+    if (r === "agent") return url("pages/agent/dashboard.html");
     return "";
   }
 
@@ -224,6 +225,14 @@
     return saveSession(body.user);
   }
 
+  // Can the signed-in user do this? (UI only; the backend checks too.)
+  function can(module, action) {
+    const session = getSession();
+    if (!session) return false;
+    if (String(session.role || "").toLowerCase() === "admin") return true;
+    return !!(session.permissions && session.permissions[module] && session.permissions[module][action] === true);
+  }
+
   let lookupCache = null;
   // Active users for dropdowns: [{ id, name, role, employeeCode }]
   function lookupUsers() {
@@ -263,12 +272,12 @@
   // don't load navigation.js themselves.
   if (!onLoginPage) {
     document.addEventListener("DOMContentLoaded", () => {
-      const loaded = [...document.scripts].some(s => /\/permissions\.js(\?|$)/.test(s.src));
-      if (!loaded) {
+      ["permissions.js", "topbar.js"].forEach(file => {
+        if ([...document.scripts].some(s => s.src.split("?")[0].endsWith("/" + file))) return;
         const script = document.createElement("script");
-        script.src = new URL("permissions.js", scriptSrc || location.href).href;
+        script.src = new URL(file, scriptSrc || location.href).href;
         document.body.appendChild(script);
-      }
+      });
     });
   }
 
@@ -291,6 +300,7 @@
     changePassword,
     refreshMe,
     lookupUsers,
+    can,
     getSession,
     homeFor,
     assetUrl,

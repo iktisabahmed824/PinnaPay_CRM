@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reports | PinnaPay CRM</title>
+
+  <link rel="stylesheet" href="../../css/global.css">
+  <link rel="stylesheet" href="../../css/dashboard.css">
+  <link rel="stylesheet" href="../../css/reports.css">
+</head>
+
+<body data-module="reports">
+
+<div class="app-shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+
+    <a class="brand-lockup sidebar-brand" href="dashboard.html">
+      <img src="../../assets/pinnapay-mark.png" alt="PinnaPay logo">
+      <div>
+        <strong>PinnaPay</strong>
+        <span>POS Sales CRM</span>
+      </div>
+    </a>
+
+    <div class="nav-caption">WORKSPACE</div>
+
+    <nav class="side-nav" aria-label="Agent navigation">
+
+      <a class="nav-link" href="dashboard.html">
+        <span class="nav-icon">▦</span>Dashboard
+      </a>
+
+      <a class="nav-link" href="leads.html">
+        <span class="nav-icon">♙</span>Leads
+      </a>
+
+      <a class="nav-link" href="merchants.html">
+        <span class="nav-icon">▤</span>Merchants
+      </a>
+
+      <a class="nav-link" href="pos-devices.html">
+        <span class="nav-icon">▣</span>POS Devices
+      </a>
+
+      <a class="nav-link" href="applications.html">
+        <span class="nav-icon">▧</span>Applications
+      </a>
+
+      <div class="nav-divider"></div>
+
+      <div class="nav-caption">TEAM OPERATIONS</div>
+
+      <a class="nav-link" href="attendance.html">
+        <span class="nav-icon">▦</span>Attendance
+      </a>
+
+      <a class="nav-link" href="#" data-placeholder-module="Dialpad Reports">
+        <span class="nav-icon">◉</span>Dialpad Reports
+      </a>
+
+      <a class="nav-link" href="targets.html">
+        <span class="nav-icon">◎</span>Targets &amp; Performance
+      </a>
+
+      <a class="nav-link" href="announcements.html">
+        <span class="nav-icon">♢</span>Announcements
+      </a>
+
+      <a class="nav-link" href="chat.html">
+        <span class="nav-icon">▱</span>Team Chat
+      </a>
+
+      <div class="nav-divider"></div>
+
+      <div class="nav-caption">INSIGHTS</div>
+
+      <a class="nav-link active" href="reports.html">
+        <span class="nav-icon">▥</span>Reports
+      </a>
+
+    </nav>
+
+    <div class="sidebar-bottom">
+      <div class="sidebar-avatar" id="sidebarAvatar">A</div>
+      <div>
+        <strong id="sidebarUserName">Agent Workspace</strong>
+        <span>My own data</span>
+      </div>
+      <span class="more">···</span>
+    </div>
+
+  </aside>
+
+  <!-- MAIN AREA -->
+  <main class="main-area">
+
+    <header class="topbar">
+
+      <div class="breadcrumb">
+        <span>Workspace</span>
+        <b>/</b>
+        <strong>Reports</strong>
+      </div>
+
+      <div class="topbar-actions">
+
+        <label class="global-search">
+          <span>⌕</span>
+          <input id="globalSearch" placeholder="Search anything...">
+          <kbd>⌘ K</kbd>
+        </label>
+
+        <button class="top-icon notification-button"
+                id="notificationButton"
+                aria-label="Notifications">
+          ♧<i></i>
+        </button>
+
+        <div class="top-profile">
+          <div class="profile-avatar">A</div>
+
+          <div>
+            <strong id="adminName">Admin</strong>
+            <span>Administrator</span>
+          </div>
+
+          <button id="logoutButton" title="Sign out">⌄</button>
+        </div>
+
+      </div>
+
+    </header>
+
+    <!-- REPORT CONTENT -->
+    <section class="dashboard-content">
+
+      <div class="page-heading report-heading">
+
+        <div>
+          <div class="eyebrow">ADMINISTRATION</div>
+          <h1>Reports</h1>
+          <p>Monitor sales activity, leads, applications and team performance.</p>
+        </div>
+
+        <div class="report-actions">
+          <select id="reportPeriod" class="report-period">
+            <option value="all">All Time</option>
+            <option value="today">Today</option>
+            <option value="7">Last 7 Days</option>
+            <option value="30" selected>Last 30 Days</option>
+            <option value="90">Last 90 Days</option>
+            <option value="365">Last 12 Months</option>
+          </select>
+
+          <button class="report-export-btn" id="exportReports" data-permission-module="reports" data-permission-action="export">
+            <span>↓</span> Export CSV
+          </button>
+        </div>
+
+      </div>
+
+      <!-- KPI CARDS -->
+      <div class="report-kpi-grid">
+
+        <article class="report-kpi-card">
+          <div class="report-kpi-top">
+            <span>Total Leads</span>
+            <div class="report-icon orange">♙</div>
+          </div>
+
+          <h2 id="totalLeads">0</h2>
+          <p>Records in selected period</p>
+        </article>
+
+        <article class="report-kpi-card">
+          <div class="report-kpi-top">
+            <span>Total Merchants</span>
+            <div class="report-icon gold">▤</div>
+          </div>
+
+          <h2 id="totalMerchants">0</h2>
+          <p>Merchant records</p>
+        </article>
+
+        <article class="report-kpi-card">
+          <div class="report-kpi-top">
+            <span>Applications</span>
+            <div class="report-icon blue">▧</div>
+          </div>
+
+          <h2 id="totalApplications">0</h2>
+          <p>Application records</p>
+        </article>
+
+        <article class="report-kpi-card">
+          <div class="report-kpi-top">
+            <span>Conversion Rate</span>
+            <div class="report-icon green">↗</div>
+          </div>
+
+          <h2 id="conversionRate">0%</h2>
+          <p>Leads converted to merchants</p>
+        </article>
+
+      </div>
+
+      <!-- MAIN REPORT GRID -->
+      <div class="reports-main-grid">
+
+        <!-- LEAD STATUS -->
+        <article class="panel report-panel">
+
+          <div class="panel-heading">
+            <div>
+              <h2>Lead Status Report</h2>
+              <p>Distribution of leads by status</p>
+            </div>
+          </div>
+
+          <div class="report-status-summary" id="leadStatusReport">
+          </div>
+
+        </article>
+
+        <!-- APPLICATION STATUS -->
+        <article class="panel report-panel">
+
+          <div class="panel-heading">
+            <div>
+              <h2>Application Report</h2>
+              <p>Application status breakdown</p>
+            </div>
+          </div>
+
+          <div class="report-status-summary" id="applicationStatusReport">
+          </div>
+
+        </article>
+
+      </div>
+
+      <!-- AGENT REPORT -->
+      <article class="panel report-panel agent-report-panel">
+
+        <div class="panel-heading">
+          <div>
+            <h2>Agent Performance</h2>
+            <p>Individual agent activity overview</p>
+          </div>
+        </div>
+
+        <div class="report-table-wrap">
+
+          <table class="report-table">
+
+            <thead>
+              <tr>
+                <th>Agent</th>
+                <th>Leads</th>
+                <th>Converted</th>
+                <th>Conversion Rate</th>
+                <th>Performance</th>
+              </tr>
+            </thead>
+
+            <tbody id="agentReportTable">
+            </tbody>
+
+          </table>
+
+        </div>
+
+      </article>
+
+      <!-- MERCHANT REPORT -->
+      <div class="reports-bottom-grid">
+
+        <article class="panel report-panel">
+
+          <div class="panel-heading">
+            <div>
+              <h2>Merchant Overview</h2>
+              <p>Merchant records summary</p>
+            </div>
+          </div>
+
+          <div class="merchant-report-stats">
+
+            <div class="merchant-report-stat">
+              <span>Total Merchants</span>
+              <strong id="merchantReportTotal">0</strong>
+            </div>
+
+            <div class="merchant-report-stat">
+              <span>Active Merchants</span>
+              <strong id="merchantReportActive">0</strong>
+            </div>
+
+            <div class="merchant-report-stat">
+              <span>Inactive / Other</span>
+              <strong id="merchantReportOther">0</strong>
+            </div>
+
+          </div>
+
+        </article>
+
+        <article class="panel report-panel">
+
+          <div class="panel-heading">
+            <div>
+              <h2>Report Summary</h2>
+              <p>Current reporting overview</p>
+            </div>
+          </div>
+
+          <div class="summary-list">
+
+            <div>
+              <span>Leads</span>
+              <strong id="summaryLeads">0</strong>
+            </div>
+
+            <div>
+              <span>Applications</span>
+              <strong id="summaryApplications">0</strong>
+            </div>
+
+            <div>
+              <span>Merchants</span>
+              <strong id="summaryMerchants">0</strong>
+            </div>
+
+            <div>
+              <span>Conversion</span>
+              <strong id="summaryConversion">0%</strong>
+            </div>
+
+          </div>
+
+        </article>
+
+      </div>
+
+      <div class="demo-disclaimer">
+        Report data is generated from locally stored CRM records where available.
+      </div>
+
+    </section>
+
+  </main>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="../../js/api.js"></script>
+<script src="../../js/navigation.js"></script>
+<script src="../../js/reports.js"></script>
+
+</body>
+</html>

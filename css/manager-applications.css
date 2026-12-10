@@ -1,0 +1,42 @@
+
+/* PINNAPAY CRM - MANAGER APPLICATIONS */
+.manager-access-message {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #647084;
+  font-size: 13px;
+}
+.manager-access-message strong {
+  color: #14213d;
+  font-size: 15px;
+}
+#applicationAgentFilter {
+  min-width: 145px;
+}
+.application-manager-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: 20px;
+  background: #eef3ff;
+  color: #3567b7;
+  font-size: 10px;
+  font-weight: 600;
+}
+@media(max-width:650px) {
+  #applicationAgentFilter {
+    flex: 1;
+    min-width: 0;
+  }
+}
+.application-name-link {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.application-name-link:hover {
+  color: #2563eb;
+  text-decoration: underline;
+}

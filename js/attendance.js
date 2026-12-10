@@ -239,17 +239,17 @@ function renderAttendance() {
 
                     <td>
                         <div class="attendance-actions">
-                            <button
+                            ${attendanceApi.can("attendance", "edit") ? `<button
                                 class="attendance-edit-btn"
                                 onclick="editAttendance('${attendanceEscape(record.id)}')">
                                 Edit
-                            </button>
+                            </button>` : ""}
 
-                            <button
+                            ${attendanceApi.can("attendance", "delete") ? `<button
                                 class="attendance-delete-btn"
                                 onclick="deleteAttendance('${attendanceEscape(record.id)}')">
                                 Delete
-                            </button>
+                            </button>` : ""}
                         </div>
                     </td>
                 </tr>

@@ -1,0 +1,129 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Merchant Details | PinnaPay CRM</title>
+
+  <link rel="stylesheet" href="../../css/global.css">
+  <link rel="stylesheet" href="../../css/dashboard.css">
+  <link rel="stylesheet" href="../../css/merchants.css">
+  <link rel="stylesheet" href="../../css/manager-merchant-details.css">
+</head>
+<body data-module="merchants">
+
+<div class="app-shell">
+
+  <aside class="sidebar">
+    <a class="brand-lockup sidebar-brand" href="dashboard.html">
+      <img src="../../assets/pinnapay-mark.png" alt="PinnaPay">
+      <div>
+        <strong>PinnaPay</strong>
+        <span>POS Sales CRM</span>
+      </div>
+    </a>
+
+    <div class="nav-caption">WORKSPACE</div>
+
+    <nav class="side-nav">
+      <a class="nav-link" href="dashboard.html">
+        <span class="nav-icon">▦</span>Dashboard
+      </a>
+
+      <a class="nav-link" href="leads.html">
+        <span class="nav-icon">♙</span>Leads
+      </a>
+
+      <a class="nav-link active" href="merchants.html">
+        <span class="nav-icon">▤</span>Merchants
+      </a>
+
+      <a class="nav-link" href="pos-devices.html">
+        <span class="nav-icon">▣</span>POS Devices
+      </a>
+
+      <a class="nav-link" href="applications.html">
+        <span class="nav-icon">▧</span>Applications
+      </a>
+
+      <div class="nav-divider"></div>
+
+      <div class="nav-caption">TEAM OPERATIONS</div>
+
+      <a class="nav-link" href="attendance.html">
+        <span class="nav-icon">▦</span>Attendance
+      </a>
+
+      <a class="nav-link" href="#" data-placeholder-module="Dialpad Reports">
+        <span class="nav-icon">◉</span>Dialpad Reports
+      </a>
+
+      <a class="nav-link" href="targets.html">
+        <span class="nav-icon">◎</span>Targets &amp; Performance
+      </a>
+
+      <a class="nav-link" href="announcements.html">
+        <span class="nav-icon">♢</span>Announcements
+      </a>
+
+      <a class="nav-link" href="chat.html">
+        <span class="nav-icon">▱</span>Team Chat
+      </a>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <div class="sidebar-avatar" id="sidebarAvatar">A</div>
+
+      <div>
+        <strong id="sidebarUserName">Agent Workspace</strong>
+        <span>My own data</span>
+      </div>
+
+      <span class="more">···</span>
+    </div>
+  </aside>
+
+  <main class="main-area">
+
+    <header class="topbar">
+      <div class="breadcrumb">
+        <a href="merchants.html">Merchants</a>
+        <b>/</b>
+        <strong>Merchant Details</strong>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="top-profile">
+
+          <div class="profile-avatar" id="topProfileAvatar">A</div>
+
+          <div>
+            <strong id="topProfileName">Agent</strong>
+            <span>Agent</span>
+          </div>
+
+          <button id="logoutButton" title="Sign out">⌄</button>
+
+        </div>
+      </div>
+    </header>
+
+    <section
+      class="merchant-details-content"
+      id="merchantDetailContent"
+    >
+      <p>Loading merchant details...</p>
+    </section>
+
+  </main>
+</div>
+
+<div class="merchant-toast" id="merchantToast"></div>
+
+<script src="../../js/api.js"></script>
+<script src="../../js/navigation.js"></script>
+<script src="../../js/manager-merchant-details.js"></script>
+
+</body>
+</html>

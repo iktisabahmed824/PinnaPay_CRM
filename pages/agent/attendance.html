@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance | PinnaPay CRM</title>
+
+    <link rel="stylesheet" href="../../css/global.css">
+    <link rel="stylesheet" href="../../css/dashboard.css">
+    <link rel="stylesheet" href="../../css/attendance.css">
+</head>
+
+<body data-module="attendance">
+
+<div class="app-shell">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+        <a class="brand-lockup sidebar-brand" href="dashboard.html">
+            <img src="../../assets/pinnapay-mark.png" alt="PinnaPay">
+            <div>
+                <strong>PinnaPay</strong>
+                <span>POS Sales CRM</span>
+            </div>
+        </a>
+
+        <div class="nav-caption">WORKSPACE</div>
+
+        <nav class="side-nav" aria-label="Agent navigation">
+
+            <a class="nav-link" href="dashboard.html">
+                <span class="nav-icon">▦</span>
+                Dashboard
+            </a>
+
+            <a class="nav-link" href="leads.html">
+                <span class="nav-icon">♙</span>
+                Leads
+            </a>
+
+            <a class="nav-link" href="merchants.html">
+                <span class="nav-icon">▤</span>
+                Merchants
+            </a>
+
+            <a class="nav-link" href="pos-devices.html">
+                <span class="nav-icon">▣</span>
+                POS Devices
+            </a>
+
+            <a class="nav-link" href="applications.html">
+                <span class="nav-icon">▧</span>
+                Applications
+            </a>
+
+            <div class="nav-divider"></div>
+
+            <div class="nav-caption">TEAM OPERATIONS</div>
+
+            <a class="nav-link active" href="attendance.html">
+                <span class="nav-icon">◷</span>
+                Attendance
+            </a>
+
+            <a class="nav-link" href="#" data-placeholder-module="Dialpad Reports">
+                <span class="nav-icon">◉</span>
+                Dialpad Reports
+            </a>
+
+            <a class="nav-link" href="targets.html">
+                <span class="nav-icon">◎</span>
+                Targets &amp; Performance
+            </a>
+
+            <a class="nav-link" href="announcements.html">
+                <span class="nav-icon">♢</span>
+                Announcements
+            </a>
+
+            <a class="nav-link" href="chat.html">
+                <span class="nav-icon">▱</span>
+                Team Chat
+            </a>
+
+            <div class="nav-divider"></div>
+
+            <div class="nav-caption">INSIGHTS</div>
+
+            <a class="nav-link" href="reports.html">
+                <span class="nav-icon">▥</span>
+                Reports
+            </a>
+
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="sidebar-avatar" id="sidebarAvatar">A</div>
+
+            <div class="sidebar-user-info">
+                <strong id="sidebarUserName">Agent Workspace</strong>
+                <span>My own data</span>
+            </div>
+
+            <span class="more">···</span>
+        </div>
+
+    </aside>
+
+    <!-- MAIN AREA -->
+    <main class="main-area">
+
+        <!-- TOPBAR -->
+        <header class="topbar">
+
+            <div class="breadcrumb">
+                <span>Workspace</span>
+                <b>/</b>
+                <strong>Attendance</strong>
+            </div>
+
+            <div class="topbar-actions">
+
+                <button
+                    class="top-icon notification-button"
+                    aria-label="Notifications">
+                    ♧<i></i>
+                </button>
+
+                <div class="top-profile">
+
+                    <div class="profile-avatar">A</div>
+
+                    <div>
+                        <strong>Admin</strong>
+                        <span>Administrator</span>
+                    </div>
+
+                    <button type="button" title="Profile">⌄</button>
+
+                </div>
+
+            </div>
+
+        </header>
+
+        <!-- ATTENDANCE CONTENT -->
+        <section class="dashboard-content attendance-content">
+
+            <!-- PAGE HEADING -->
+            <div class="attendance-page-heading">
+
+                <div class="attendance-heading-text">
+
+                    <div class="attendance-eyebrow">
+                        TEAM OPERATIONS
+                    </div>
+
+                    <h1>Attendance Management</h1>
+
+                    <p>
+                        Track attendance, check-in times and employee working hours.
+                    </p>
+
+                </div>
+
+                <div class="attendance-heading-actions">
+
+                    <button
+                        type="button"
+                        class="attendance-btn attendance-btn-secondary"
+                        id="refreshAttendance">
+                        ↻ Refresh
+                    </button>
+
+                    <button
+                        type="button"
+                        class="attendance-btn attendance-btn-primary"
+                        id="addAttendanceButton" data-permission-module="attendance" data-permission-action="create">
+                        + Add Attendance
+                    </button>
+
+                </div>
+
+            </div>
+
+            <!-- STAT CARDS -->
+            <div class="attendance-stats-grid">
+
+                <article class="attendance-stat-card">
+
+                    <div class="attendance-stat-top">
+                        <span>Total Employees</span>
+                        <div class="attendance-stat-icon stat-icon-navy">♙</div>
+                    </div>
+
+                    <div
+                        class="attendance-stat-number"
+                        id="attendanceTotalEmployees">
+                        0
+                    </div>
+
+                    <div class="attendance-stat-description">
+                        Team members
+                    </div>
+
+                </article>
+
+                <article class="attendance-stat-card">
+
+                    <div class="attendance-stat-top">
+                        <span>Present Today</span>
+                        <div class="attendance-stat-icon stat-icon-green">✓</div>
+                    </div>
+
+                    <div
+                        class="attendance-stat-number"
+                        id="attendancePresent">
+                        0
+                    </div>
+
+                    <div class="attendance-stat-description">
+                        Marked present
+                    </div>
+
+                </article>
+
+                <article class="attendance-stat-card">
+
+                    <div class="attendance-stat-top">
+                        <span>Late Today</span>
+                        <div class="attendance-stat-icon stat-icon-orange">◷</div>
+                    </div>
+
+                    <div
+                        class="attendance-stat-number"
+                        id="attendanceLate">
+                        0
+                    </div>
+
+                    <div class="attendance-stat-description">
+                        Late arrivals
+                    </div>
+
+                </article>
+
+                <article class="attendance-stat-card">
+
+                    <div class="attendance-stat-top">
+                        <span>Absent Today</span>
+                        <div class="attendance-stat-icon stat-icon-red">!</div>
+                    </div>
+
+                    <div
+                        class="attendance-stat-number"
+                        id="attendanceAbsent">
+                        0
+                    </div>
+
+                    <div class="attendance-stat-description">
+                        Not present
+                    </div>
+
+                </article>
+
+            </div>
+
+            <!-- FILTERS -->
+            <div class="attendance-toolbar">
+
+                <div class="attendance-search-box">
+
+                    <span class="attendance-search-icon">⌕</span>
+
+                    <input
+                        type="text"
+                        id="attendanceSearch"
+                        placeholder="Search employee..."
+                        autocomplete="off">
+
+                </div>
+
+                <input
+                    type="date"
+                    id="attendanceDateFilter"
+                    class="attendance-filter-input"
+                    aria-label="Filter by date">
+
+                <select
+                    id="attendanceStatusFilter"
+                    class="attendance-filter-select">
+
+                    <option value="">All Statuses</option>
+                    <option value="Present">Present</option>
+                    <option value="Late">Late</option>
+                    <option value="Absent">Absent</option>
+                    <option value="Leave">Leave</option>
+
+                </select>
+
+                <button
+                    type="button"
+                    class="attendance-btn attendance-btn-clear"
+                    id="clearAttendanceFilters">
+                    Clear Filters
+                </button>
+
+            </div>
+
+            <!-- TABLE PANEL -->
+            <div class="attendance-table-panel">
+
+                <div class="attendance-table-panel-header">
+
+                    <div>
+                        <h2>Daily Attendance</h2>
+
+                        <p>
+                            Employee attendance records for selected date.
+                        </p>
+                    </div>
+
+                    <span
+                        class="attendance-record-badge"
+                        id="attendanceRecordCount">
+                        0 Records
+                    </span>
+
+                </div>
+
+                <div class="attendance-table-scroll">
+
+                    <table class="attendance-table">
+
+                        <thead>
+
+                            <tr>
+                                <th>EMPLOYEE</th>
+                                <th>DATE</th>
+                                <th>CHECK IN</th>
+                                <th>CHECK OUT</th>
+                                <th>WORKING HOURS</th>
+                                <th>STATUS</th>
+                                <th>REMARKS</th>
+                                <th>ACTIONS</th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody id="attendanceTableBody"></tbody>
+
+                    </table>
+
+                    <div
+                        class="attendance-empty-state"
+                        id="attendanceEmptyState">
+
+                        <div class="attendance-empty-icon">◷</div>
+
+                        <h3>No attendance records</h3>
+
+                        <p>
+                            Add an attendance record or adjust your filters.
+                        </p>
+
+                    </div>
+
+                </div>
+
+                <div class="attendance-table-footer">
+                    <span id="attendanceTableFooter">0 attendance records</span>
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+<!-- ADD / EDIT MODAL -->
+<div
+    class="attendance-modal-overlay"
+    id="attendanceModalOverlay"
+    hidden>
+
+    <div
+        class="attendance-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="attendanceModalTitle">
+
+        <div class="attendance-modal-header">
+
+            <div>
+                <div class="attendance-modal-eyebrow">
+                    TEAM OPERATIONS
+                </div>
+
+                <h2 id="attendanceModalTitle">
+                    Add Attendance
+                </h2>
+            </div>
+
+            <button
+                type="button"
+                class="attendance-modal-close"
+                id="closeAttendanceModal"
+                aria-label="Close">
+                ×
+            </button>
+
+        </div>
+
+        <form id="attendanceForm">
+
+            <div class="attendance-form-grid">
+
+                <div class="attendance-form-group">
+
+                    <label for="attendanceEmployee">
+                        Employee Name <span>*</span>
+                    </label>
+
+                    <input
+                        type="text"
+                        id="attendanceEmployee"
+                        placeholder="Enter employee name"
+                        required>
+
+                </div>
+
+                <div class="attendance-form-group">
+
+                    <label for="attendanceEmployeeId">
+                        Employee ID
+                    </label>
+
+                    <input
+                        type="text"
+                        id="attendanceEmployeeId"
+                        placeholder="Enter employee ID">
+
+                </div>
+
+                <div class="attendance-form-group">
+
+                    <label for="attendanceFormDate">
+                        Date <span>*</span>
+                    </label>
+
+                    <input
+                        type="date"
+                        id="attendanceFormDate"
+                        required>
+
+                </div>
+
+                <div class="attendance-form-group">
+
+                    <label for="attendanceFormStatus">
+                        Status <span>*</span>
+                    </label>
+
+                    <select
+                        id="attendanceFormStatus"
+                        required>
+
+                        <option value="Present">Present</option>
+                        <option value="Late">Late</option>
+                        <option value="Absent">Absent</option>
+                        <option value="Leave">Leave</option>
+
+                    </select>
+
+                </div>
+
+                <div class="attendance-form-group">
+
+                    <label for="attendanceCheckIn">
+                        Check In
+                    </label>
+
+                    <input
+                        type="time"
+                        id="attendanceCheckIn">
+
+                </div>
+
+                <div class="attendance-form-group">
+
+                    <label for="attendanceCheckOut">
+                        Check Out
+                    </label>
+
+                    <input
+                        type="time"
+                        id="attendanceCheckOut">
+
+                </div>
+
+                <div class="attendance-form-group attendance-form-full">
+
+                    <label for="attendanceRemarks">
+                        Remarks
+                    </label>
+
+                    <textarea
+                        id="attendanceRemarks"
+                        rows="3"
+                        placeholder="Add any remarks..."></textarea>
+
+                </div>
+
+            </div>
+
+            <div class="attendance-modal-footer">
+
+                <button
+                    type="button"
+                    class="attendance-btn attendance-btn-secondary"
+                    id="cancelAttendanceForm">
+                    Cancel
+                </button>
+
+                <button
+                    type="submit"
+                    class="attendance-btn attendance-btn-primary">
+                    Save Attendance
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+<!-- TOAST -->
+<div class="attendance-toast" id="attendanceToast"></div>
+
+<script src="../../js/api.js"></script>
+<script src="../../js/navigation.js"></script>
+<script src="../../js/attendance.js"></script>
+
+</body>
+</html>

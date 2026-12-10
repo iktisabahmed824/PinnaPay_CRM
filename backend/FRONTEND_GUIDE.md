@@ -1,7 +1,6 @@
 # Frontend guide — building pages on the API
 
-For whoever builds the remaining **Manager** and **Agent** pages. The backend
-for all three roles is finished: every endpoint already returns only what the
+How the Admin, Manager and Agent pages talk to the backend. Every endpoint already returns only what the
 signed-in user may see, so a manager or agent page uses **the same endpoints
 as the admin page** — no special "manager" or "agent" API.
 
@@ -99,30 +98,34 @@ anything not allowed, even if a button is visible.
 | Settings | `GET/PUT /settings`; own name: `PATCH /auth/profile` |
 | Users (admin) | `GET/POST /users`, `PATCH/DELETE /users/:id`, `GET/PUT /users/:id/permissions`, `POST /users/:id/reset-password` |
 | Search box | `GET /search?q=` |
+| Topbar bell | `GET /notifications` |
 
 Full request/response details: [README.md](README.md).
 The admin pages in `js/` are working examples of every endpoint.
 
-## 6. Agent dashboard — what to show
+## 6. Pages per role
 
-From `GET /dashboard` for an agent (all numbers are already their own):
+All three dashboards are built: `pages/admin/`, `pages/manager/`,
+`pages/agent/`. Manager and agent pages share the same scripts
+(`js/manager-*.js`, plus `js/agent-dashboard.js` for the agent home); the
+scripts read `session.role` and only change labels and the "assign to"
+dropdowns (an agent can only pick themself). Attendance, targets,
+announcements, chat and reports use the admin scripts on every role.
 
-- **My leads**: `kpis.leads`, breakdown in `leadStatus`
-- **Follow-ups due**: `upcomingFollowups` (next 7 days, `overdue: true` for late ones)
-- **Recent activity**: `recentActivity`
-- **My target this month**: `myTarget` (null when none is set)
-- **My merchants**: `kpis.merchants`
-- **Lead trend**: `leadTrend`
+`api.homeFor(role)` sends each role to its own dashboard after login.
 
-To enable agent login, add the agent dashboard path in `homeFor()` in
-`js/api.js` (currently admin → `pages/admin/dashboard.html`,
-manager → `pages/manager/dashboard.html`) and remove the
-"Agent Dashboard is not available yet" message in `js/auth.js`.
+## 7. Topbar: profile menu and notifications
 
-## 7. Pages still missing in the frontend
+`js/topbar.js` is loaded automatically by `api.js` on every signed-in page.
 
-- **Agent**: all pages (`pages/agent/...`).
-- **Manager**: the sidebar links to `pos-devices.html`, `targets.html`,
-  `announcements.html`, `chat.html`, `reports.html` in `pages/manager/`, which
-  don't exist yet. Copying the admin page and its JS usually works as-is,
-  because the API already limits the data to the manager's team.
+- Clicking the profile block / `⌄` in the topbar opens a menu with the
+  user's name, **Change Password** (when allowed) and **Sign out**.
+- Clicking the bell (`.notification-button`) opens the notification panel
+  from `GET /notifications`; it refreshes every 60 s. The red dot
+  (`<i>` inside the bell) shows only when there is something not yet seen.
+- No extra markup is needed; the dashboards' refresh button
+  (`#refreshManager`) gets a bell added next to it.
+
+`api.can(module, action)` gives the same answer as
+`PinnaPayPermissions.can` and is available before `permissions.js` loads —
+use it when rendering table rows (Edit/Delete buttons).

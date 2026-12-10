@@ -39,7 +39,7 @@
     const session = api.getSession();
 
     if (!session) return; // api.js redirects to login
-    if (String(session.role || "").toLowerCase() !== "manager") {
+    if (!["manager", "agent"].includes(String(session.role || "").toLowerCase())) {
       location.href = "../login.html";
       return;
     }

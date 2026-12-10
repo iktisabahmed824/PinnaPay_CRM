@@ -318,7 +318,7 @@ function createAnnouncementCard(item) {
 
                 <div class="announcement-card-actions">
 
-                    <button
+                    ${announcementsApi.can("announcements", "edit") ? `<button
                         class="announcement-action-btn pin"
                         onclick="togglePin('${item.id}')">
 
@@ -333,16 +333,16 @@ function createAnnouncementCard(item) {
 
                         Edit
 
-                    </button>
+                    </button>` : ""}
 
 
-                    <button
+                    ${announcementsApi.can("announcements", "delete") ? `<button
                         class="announcement-action-btn delete"
                         onclick="deleteAnnouncement('${item.id}')">
 
                         Delete
 
-                    </button>
+                    </button>` : ""}
 
                 </div>
 

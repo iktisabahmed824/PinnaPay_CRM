@@ -18,6 +18,7 @@ const attendanceRoutes = require('./routes/attendance');
 const targetsRoutes = require('./routes/targets');
 const announcementsRoutes = require('./routes/announcements');
 const chatRoutes = require('./routes/chat');
+const notificationsRoutes = require('./routes/notifications');
 const settingsRoutes = require('./routes/settings');
 const reportsRoutes = require('./routes/reports');
 const { dashboardRouter, searchRouter } = require('./routes/dashboard');
@@ -72,6 +73,7 @@ app.use('/api/settings', settingsRoutes);
 app.use('/api/dashboard', dashboardRouter);
 app.use('/api/reports', reportsRoutes);
 app.use('/api/search', searchRouter);
+app.use('/api/notifications', notificationsRoutes);
 
 // The frontend (repo root) is served by this same server, so one command
 // runs the whole CRM at http://localhost:PORT. Only the frontend folders are

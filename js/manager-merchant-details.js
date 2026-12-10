@@ -141,7 +141,8 @@
         session.role ||
         session.userRole ||
         session.user?.role
-      ) !== "manager"
+      ) !== "manager" &&
+      normalized(session.role) !== "agent"
     ) {
       return {
         ok: false,
@@ -693,7 +694,7 @@
       manager?.name ||
       manager?.fullName ||
       manager?.username ||
-      "Manager";
+      (manager?.role === "agent" ? "Agent" : "Manager");
 
     if ($("sidebarUserName")) {
       $("sidebarUserName").textContent = displayName;

@@ -1,0 +1,352 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Announcements | PinnaPay CRM</title>
+
+  <link rel="stylesheet" href="../../css/global.css">
+  <link rel="stylesheet" href="../../css/dashboard.css">
+  <link rel="stylesheet" href="../../css/announcements.css">
+</head>
+<body data-module="announcements">
+
+<div class="app-shell">
+
+  <!-- SIDEBAR: SAME DASHBOARD TEMPLATE -->
+
+  <aside class="sidebar">
+
+    <a class="brand-lockup sidebar-brand" href="dashboard.html">
+      <img src="../../assets/pinnapay-mark.png" alt="PinnaPay logo">
+      <div>
+        <strong>PinnaPay</strong>
+        <span>POS Sales CRM</span>
+      </div>
+    </a>
+
+    <div class="nav-caption">WORKSPACE</div>
+
+    <nav class="side-nav" aria-label="Agent navigation">
+
+      <a class="nav-link" href="dashboard.html">
+        <span class="nav-icon">▦</span>Dashboard
+      </a>
+
+      <a class="nav-link" href="leads.html">
+        <span class="nav-icon">♙</span>Leads
+        <span class="nav-chevron">⌄</span>
+      </a>
+
+      <a class="nav-link" href="merchants.html">
+        <span class="nav-icon">▤</span>Merchants
+        <span class="nav-chevron">⌄</span>
+      </a>
+
+      <a class="nav-link" href="pos-devices.html">
+        <span class="nav-icon">▣</span>POS Devices
+      </a>
+
+      <!-- <a class="nav-link" href="#" data-module="Offers">
+        <span class="nav-icon">◇</span>Offers
+        <span class="nav-chevron">⌄</span>
+      </a> -->
+
+      <a class="nav-link" href="applications.html">
+        <span class="nav-icon">▧</span>Applications
+        <span class="nav-chevron">⌄</span>
+      </a>
+
+      <div class="nav-divider"></div>
+
+      <div class="nav-caption">TEAM OPERATIONS</div>
+
+      <a class="nav-link" href="attendance.html">
+        <span class="nav-icon">▦</span>Attendance
+      </a>
+
+      <a class="nav-link" href="#" data-placeholder-module="Dialpad Reports">
+        <span class="nav-icon">◉</span>Dialpad Reports
+      </a>
+
+      <a class="nav-link" href="targets.html">
+        <span class="nav-icon">◎</span>Targets &amp; Performance
+      </a>
+
+      <a class="nav-link active" href="announcements.html">
+        <span class="nav-icon">♢</span>Announcements
+      </a>
+
+      <a class="nav-link" href="chat.html">
+        <span class="nav-icon">▱</span>Team Chat
+        <span class="unread-count">3</span>
+      </a>
+
+      <div class="nav-divider"></div>
+
+      <div class="nav-caption">INSIGHTS</div>
+
+      <a class="nav-link" href="reports.html">
+        <span class="nav-icon">▥</span>Reports
+      </a>
+
+    </nav>
+
+    <div class="sidebar-bottom">
+      <div class="sidebar-avatar" id="sidebarAvatar">A</div>
+      <div>
+        <strong id="sidebarUserName">Agent Workspace</strong>
+        <span>My own data</span>
+      </div>
+      <span class="more">···</span>
+    </div>
+
+  </aside>
+
+
+  <!-- MAIN AREA: SAME DASHBOARD STRUCTURE -->
+
+  <main class="main-area">
+
+    <!-- TOPBAR -->
+
+    <header class="topbar">
+
+      <div class="breadcrumb">
+        <span>Workspace</span>
+        <b>/</b>
+        <strong>Announcements</strong>
+      </div>
+
+      <div class="topbar-actions">
+
+        <label class="global-search">
+          <span>⌕</span>
+          <input id="globalSearch" placeholder="Search anything...">
+          <kbd>⌘ K</kbd>
+        </label>
+
+        <button class="top-icon notification-button"
+                id="notificationButton"
+                aria-label="Notifications">
+          ♧<i></i>
+        </button>
+
+        <div class="top-profile">
+
+          <div class="profile-avatar">A</div>
+
+          <div>
+            <strong id="adminName">Admin</strong>
+            <span>Administrator</span>
+          </div>
+
+          <button id="logoutButton" title="Sign out">⌄</button>
+
+        </div>
+
+      </div>
+
+    </header>
+
+
+    <!-- PAGE CONTENT -->
+
+    <section class="dashboard-content">
+
+      <div class="page-heading announcement-page-heading">
+
+        <div>
+          <div class="eyebrow">TEAM OPERATIONS</div>
+          <h1>Announcements</h1>
+          <p>Important announcements and updates for you.</p>
+        </div>
+
+        <button class="create-announcement-btn" id="openCreateModal" data-permission-module="announcements" data-permission-action="create">
+          <span>+</span> New Announcement
+        </button>
+
+      </div>
+
+
+      <!-- SUMMARY CARDS -->
+
+      <div class="kpi-grid announcement-kpi-grid">
+
+        <article class="kpi-card">
+
+          <div class="kpi-top">
+            <span>Total Announcements</span>
+            <span class="kpi-symbol orange">♢</span>
+          </div>
+
+          <div class="kpi-number" id="totalCount">0</div>
+
+          <div class="kpi-foot">
+            <span>All announcements</span>
+          </div>
+
+        </article>
+
+
+        <article class="kpi-card kpi-highlight">
+
+          <div class="kpi-top">
+            <span>Main Announcements</span>
+            <span class="kpi-symbol white">📌</span>
+          </div>
+
+          <div class="kpi-number" id="pinnedCount">0</div>
+
+          <div class="kpi-foot">
+            <span class="trend light">Pinned</span>
+            <span>Important notices</span>
+          </div>
+
+        </article>
+
+      </div>
+
+
+      <!-- MAIN ANNOUNCEMENTS -->
+
+      <article class="panel announcement-panel">
+
+        <div class="panel-heading">
+
+          <div>
+            <h2>📌 Main Announcements</h2>
+            <p>Important announcements pinned for the team.</p>
+          </div>
+
+        </div>
+
+        <div id="pinnedAnnouncements"
+             class="announcement-list"></div>
+
+      </article>
+
+
+      <!-- LATEST UPDATES -->
+
+      <article class="panel announcement-panel">
+
+        <div class="panel-heading">
+
+          <div>
+            <h2>Latest Updates</h2>
+            <p>Recent updates and notices.</p>
+          </div>
+
+        </div>
+
+        <div id="regularAnnouncements"
+             class="announcement-list"></div>
+
+      </article>
+
+    </section>
+
+  </main>
+
+</div>
+
+
+<!-- CREATE / EDIT MODAL -->
+
+<div class="announcement-overlay" id="announcementOverlay">
+
+  <div class="announcement-modal">
+
+    <div class="announcement-modal-header">
+
+      <div>
+        <h2 id="modalHeading">New Announcement</h2>
+        <p>Share an announcement or update with your team.</p>
+      </div>
+
+      <button class="close-modal-btn" id="closeModal">&times;</button>
+
+    </div>
+
+
+    <form id="announcementForm">
+
+      <input type="hidden" id="announcementId">
+
+      <div class="announcement-form-group">
+
+        <label for="announcementTitle">Announcement Title</label>
+
+        <input
+          type="text"
+          id="announcementTitle"
+          placeholder="Enter announcement title"
+          required
+        >
+
+      </div>
+
+
+      <div class="announcement-form-group">
+
+        <label for="announcementMessage">Message</label>
+
+        <textarea
+          id="announcementMessage"
+          rows="6"
+          placeholder="Write your announcement..."
+          required
+        ></textarea>
+
+      </div>
+
+
+      <div class="pin-checkbox-row">
+
+        <label class="pin-label">
+
+          <input type="checkbox" id="announcementPin">
+
+          <span>
+            <strong>Pin as Main Announcement</strong>
+            <small>Keep this announcement at the top.</small>
+          </span>
+
+        </label>
+
+      </div>
+
+
+      <div class="announcement-modal-footer">
+
+        <button type="button"
+                class="cancel-modal-btn"
+                id="cancelModal">
+          Cancel
+        </button>
+
+        <button type="submit"
+                class="publish-btn"
+                id="publishBtn">
+          Publish Announcement
+        </button>
+
+      </div>
+
+    </form>
+
+  </div>
+
+</div>
+
+
+<div class="toast" id="toast"></div>
+
+<script src="../../js/api.js"></script>
+<script src="../../js/navigation.js"></script>
+<script src="../../js/announcements.js"></script>
+
+</body>
+</html>

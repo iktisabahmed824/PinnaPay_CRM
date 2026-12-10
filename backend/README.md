@@ -227,6 +227,7 @@ live push (WebSockets) can come later.
 | GET | `/api/reports?period=all\|today\|7\|30\|90\|365` | `kpis` (with conversion rate), `leadStatus`, `applicationStatus`, `merchants`, `agents` |
 | GET | `/api/reports/export?period=` | CSV with the same sections as the frontend export |
 | GET | `/api/search?q=` | top 5 leads, merchants, applications |
+| GET | `/api/notifications` | topbar bell: unread announcements, follow-ups due within a day or overdue, unread chat; each item has `id`, `type`, `title`, `text`, `at`, `link` |
 
 All figures follow the user's data scope. Application numbers are `null`
 for users without applications access.

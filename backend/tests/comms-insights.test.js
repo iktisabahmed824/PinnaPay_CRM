@@ -259,3 +259,36 @@ test('search: only within modules and records the user can see', async () => {
   const short = await api('GET', '/search?q=a', { token: t.a1.token });
   assert.equal(short.status, 400);
 });
+
+// ---------------------------------------------------------------------
+// Notifications (topbar bell)
+// ---------------------------------------------------------------------
+test('notifications: unread announcements, due follow-ups, unread chat, scoped', async () => {
+  const ann = await api('POST', '/announcements', { token: t.admin.token, body: { title: 'Bell check', message: 'Hi all' } });
+  const lead = (await api('GET', '/leads?search=Corner', { token: t.a1.token })).body.data[0];
+  const overdue = new Date(Date.now() - 3600000).toISOString();
+  await api('POST', `/leads/${lead.id}/followups`, { token: t.a1.token, body: { at: overdue, note: 'Missed call' } });
+
+  const ali = await api('GET', '/notifications', { token: t.a1.token });
+  assert.equal(ali.status, 200);
+  assert.equal(ali.body.count, ali.body.data.length);
+  const types = ali.body.data.map(n => n.type);
+  assert.ok(ali.body.data.some(n => n.type === 'announcement' && n.title === 'Bell check'));
+  assert.ok(ali.body.data.some(n => n.type === 'followup-overdue' && n.title.includes('Corner Stop') && n.link.includes(lead.id)));
+  assert.ok(types.includes('chat'), 'Ali has an unread group message from the manager');
+  assert.ok(!ali.body.data.some(n => n.text === 'Too far ahead'));
+
+  // the manager sees the team follow-up; another agent does not
+  const mona = await api('GET', '/notifications', { token: t.m1.token });
+  assert.ok(mona.body.data.some(n => n.type === 'followup-overdue' && n.title.includes('Corner Stop')));
+  const sara = await api('GET', '/notifications', { token: t.a2.token });
+  assert.ok(!sara.body.data.some(n => n.type.startsWith('followup')));
+
+  // reading the announcement removes it from the bell
+  await api('POST', `/announcements/${ann.body.data.id}/read`, { token: t.a1.token });
+  const after = await api('GET', '/notifications', { token: t.a1.token });
+  assert.ok(!after.body.data.some(n => n.title === 'Bell check'));
+
+  const anon = await api('GET', '/notifications', {});
+  assert.equal(anon.status, 401);
+});

@@ -14,7 +14,7 @@
   const initials = s => String(s || 'M').split(/\s+/).slice(0, 2).map(x => x[0]).join('').toUpperCase();
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  const name = session.name || 'Manager';
+  const name = session.name || (session.role === 'agent' ? 'Agent' : 'Manager');
   $('managerName').textContent = name;
   $('sidebarManagerName').textContent = name;
   $('managerInitial').textContent = initials(name);

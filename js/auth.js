@@ -31,9 +31,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
             const destination = api.homeFor(session.role);
             if (!destination) {
-                // Agent dashboard pages have not been built in the frontend yet.
                 await api.logout();
-                showError("Agent Dashboard is not available yet. Please use an Admin or Manager account.");
+                showError("This account has no dashboard. Please contact an administrator.");
                 return;
             }
             location.href = destination;
