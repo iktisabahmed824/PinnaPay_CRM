@@ -1,5 +1,5 @@
 
-/* PINNAPAY CRM - MANAGER MERCHANTS MODULE */
+/* PINNAPAY CRM - MANAGER MERCHANTS */
 
 (() => {
   "use strict";
@@ -16,14 +16,14 @@
   let manager = null;
   let session = null;
   let editingMerchantId = null;
-  let toastTimer = null;
+  let toastTimer;
 
   function readJSON(key, fallback) {
     try {
       const value = localStorage.getItem(key);
       return value === null ? fallback : JSON.parse(value);
     } catch (error) {
-      console.error(`Could not read ${key}:`, error);
+      console.error("Storage error:", key, error);
       return fallback;
     }
   }
@@ -33,11 +33,13 @@
   }
 
   function getUserId(user) {
-    return String(user?.id || user?.userId || "");
+    return String(user?.id || user?.userId || user?._id || "");
   }
 
   function getUserName(user) {
-    return String(user?.name || user?.fullName || user?.username || "").trim();
+    return String(
+      user?.name || user?.fullName || user?.username || ""
+    ).trim();
   }
 
   function getUserEmail(user) {
@@ -46,7 +48,9 @@
 
   function isActiveAgent(user) {
     const status = String(user?.status || "Active").toLowerCase();
-    return user?.role?.toLowerCase() === "agent" && status === "active";
+    const role = String(user?.role || "").toLowerCase();
+
+    return role === "agent" && status === "active";
   }
 
   function hasPermission(action) {
@@ -71,37 +75,55 @@
 
   function notify(message) {
     const toast = $("merchantToast");
-    if (!toast) return;
+
+    if (!toast) {
+      console.log(message);
+      return;
+    }
 
     toast.textContent = message;
     toast.classList.add("show");
 
     clearTimeout(toastTimer);
+
     toastTimer = setTimeout(() => {
       toast.classList.remove("show");
     }, 2600);
   }
 
   function findManager(users) {
-    const sessionId = String(session?.userId || session?.id || "");
-    const sessionEmail = String(session?.email || "").toLowerCase();
+    const sessionId = String(
+      session?.userId || session?.id || session?.user?.id || ""
+    );
+
+    const sessionEmail = String(
+      session?.email || session?.user?.email || ""
+    ).toLowerCase();
 
     return users.find(user => {
-      const idMatch = sessionId && getUserId(user) === sessionId;
-      const emailMatch = sessionEmail && getUserEmail(user) === sessionEmail;
+      const idMatch =
+        sessionId && getUserId(user) === sessionId;
+
+      const emailMatch =
+        sessionEmail && getUserEmail(user) === sessionEmail;
+
       return idMatch || emailMatch;
-    }) || null;
+    }) || session?.user || null;
   }
 
   function getAssignedAgentIds() {
-    const assigned = manager?.assignedAgents || manager?.assignedAgentIds || [];
+    const assigned =
+      manager?.assignedAgents ||
+      manager?.assignedAgentIds ||
+      [];
 
     if (!Array.isArray(assigned)) return [];
 
     return assigned.map(item => {
-      if (typeof item === "object" && item !== null) {
-        return String(item.id || item.userId || "");
+      if (item && typeof item === "object") {
+        return String(item.id || item.userId || item.agentId || "");
       }
+
       return String(item);
     }).filter(Boolean);
   }
@@ -110,31 +132,62 @@
     const assignedIds = getAssignedAgentIds();
 
     assignedAgents = users.filter(user =>
-      isActiveAgent(user) && assignedIds.includes(getUserId(user))
+      isActiveAgent(user) &&
+      assignedIds.includes(getUserId(user))
     );
   }
 
   function isMerchantInTeam(merchant) {
-    const assignedNames = assignedAgents.flatMap(agent => [
+    const agentNames = assignedAgents.flatMap(agent => [
       getUserName(agent).toLowerCase(),
-      String(agent.username || "").trim().toLowerCase()
+      String(agent.username || "").trim().toLowerCase(),
+      String(agent.email || "").trim().toLowerCase()
     ]).filter(Boolean);
 
-    const merchantAgent = String(merchant.agent || "").trim().toLowerCase();
+    const merchantAgent = [
+      merchant.agent,
+      merchant.agentName,
+      merchant.assignedAgent,
+      merchant.assignedAgentName,
+      merchant.agentUsername
+    ].map(value => String(value || "").trim().toLowerCase());
 
-    return Boolean(merchantAgent && assignedNames.includes(merchantAgent));
+    const directAgentId = String(
+      merchant.agentId ||
+      merchant.assignedAgentId ||
+      merchant.agentUserId ||
+      ""
+    );
+
+    if (
+      directAgentId &&
+      getAssignedAgentIds().includes(directAgentId)
+    ) {
+      return assignedAgents.some(agent =>
+        getUserId(agent) === directAgentId
+      );
+    }
+
+    return merchantAgent.some(name =>
+      name && agentNames.includes(name)
+    );
   }
 
   function getMerchantById(id) {
-    return allMerchants.find(merchant => String(merchant.id) === String(id));
+    return allMerchants.find(
+      merchant => String(merchant.id) === String(id)
+    );
   }
 
   function saveAllMerchants() {
     try {
-      localStorage.setItem(MERCHANTS_KEY, JSON.stringify(allMerchants));
+      localStorage.setItem(
+        MERCHANTS_KEY,
+        JSON.stringify(allMerchants)
+      );
       return true;
     } catch (error) {
-      console.error("Merchant save error:", error);
+      console.error(error);
       notify("Unable to save merchant data.");
       return false;
     }
@@ -149,6 +202,8 @@
   function populateAgentOptions(selectedAgent = "") {
     const formSelect = $("merchantAgent");
     const filterSelect = $("merchantAgentFilter");
+
+    if (!formSelect || !filterSelect) return;
 
     formSelect.innerHTML =
       '<option value="">Select assigned agent</option>';
@@ -179,6 +234,10 @@
   function refreshTeamMerchants() {
     teamMerchants = allMerchants.filter(isMerchantInTeam);
   }
+
+  // ==================================
+  // RENDER
+  // ==================================
 
   function render() {
     const query = $("merchantSearch").value.trim().toLowerCase();
@@ -221,7 +280,8 @@
         ["Inactive", "Suspended", "Closed"].includes(m.status)
       ).length;
 
-    $("merchantResultCount").textContent = `${filtered.length} records`;
+    $("merchantResultCount").textContent =
+      `${filtered.length} records`;
 
     $("merchantFooterCount").textContent =
       `Showing ${filtered.length} of ${teamMerchants.length} team merchants`;
@@ -232,37 +292,62 @@
       <tr>
         <td>
           <div class="merchant-business">
+
             <div class="merchant-avatar">
-              ${escapeHTML((merchant.business || "?").charAt(0).toUpperCase())}
+              ${escapeHTML(
+                (merchant.business || "?").charAt(0).toUpperCase()
+              )}
             </div>
+
             <div>
-              <strong>${escapeHTML(merchant.business || "Unnamed Business")}</strong>
-              <small>${escapeHTML(merchant.address || "Address not added")}</small>
+              <strong>
+                <a
+                  class="merchant-detail-link"
+                  href="merchant-details.html?id=${encodeURIComponent(merchant.id)}"
+                  data-merchant-detail="${escapeHTML(merchant.id)}">
+                  ${escapeHTML(merchant.business || "Unnamed Business")}
+                </a>
+              </strong>
+
+              <small>
+                ${escapeHTML(merchant.address || "Address not added")}
+              </small>
             </div>
+
           </div>
         </td>
+
         <td>${escapeHTML(merchant.owner || "—")}</td>
         <td>${escapeHTML(merchant.phone || "—")}</td>
         <td>${escapeHTML(merchant.category || "—")}</td>
         <td>${escapeHTML(merchant.provider || "Not specified")}</td>
         <td>${escapeHTML(merchant.agent || "Unassigned")}</td>
+
         <td>
           <span class="merchant-status ${statusClass(merchant.status)}">
             ${escapeHTML(merchant.status || "Pending")}
           </span>
         </td>
+
         <td>
           <div class="merchant-actions">
             ${hasPermission("edit") ? `
-              <button class="merchant-action-btn"
+              <button
+                class="merchant-action-btn"
                 type="button"
-                data-edit="${escapeHTML(merchant.id)}">Edit</button>
+                data-edit="${escapeHTML(merchant.id)}">
+                Edit
+              </button>
             ` : ""}
           </div>
         </td>
       </tr>
     `).join("");
   }
+
+  // ==================================
+  // ADD / EDIT
+  // ==================================
 
   function openModal(merchant = null) {
     if (!merchant && !hasPermission("create")) {
@@ -281,6 +366,7 @@
     }
 
     $("merchantForm").reset();
+
     editingMerchantId = merchant ? merchant.id : null;
 
     $("merchantModalTitle").textContent =
@@ -322,9 +408,8 @@
     event.preventDefault();
 
     const isEditing = Boolean(editingMerchantId);
-    const permission = isEditing ? "edit" : "create";
 
-    if (!hasPermission(permission)) {
+    if (!hasPermission(isEditing ? "edit" : "create")) {
       notify("You do not have permission to perform this action.");
       return;
     }
@@ -343,7 +428,7 @@
 
     const duplicate = allMerchants.find(merchant =>
       String(merchant.phone || "").trim().toLowerCase() ===
-        String(data.phone || "").trim().toLowerCase() &&
+      String(data.phone || "").trim().toLowerCase() &&
       String(merchant.id) !== String(editingMerchantId)
     );
 
@@ -363,9 +448,14 @@
 
       allMerchants = allMerchants.map(merchant =>
         String(merchant.id) === String(editingMerchantId)
-          ? { ...merchant, ...data, updated: new Date().toISOString() }
+          ? {
+              ...merchant,
+              ...data,
+              updated: new Date().toISOString()
+            }
           : merchant
       );
+
     } else {
       allMerchants.unshift({
         id: "m" + Date.now(),
@@ -378,14 +468,36 @@
 
     render();
     closeModal();
-    notify(isEditing
-      ? "Merchant updated successfully."
-      : "Merchant added successfully."
+
+    notify(
+      isEditing
+        ? "Merchant updated successfully."
+        : "Merchant added successfully."
     );
   }
 
+  // ==================================
+  // TABLE ACTIONS
+  // ==================================
+
   function handleTableActions(event) {
+    const detailLink = event.target.closest("[data-merchant-detail]");
+
+    if (detailLink) {
+      const merchant = getMerchantById(
+        detailLink.dataset.merchantDetail
+      );
+
+      if (!merchant || !isMerchantInTeam(merchant)) {
+        event.preventDefault();
+        notify("This merchant is not assigned to your team.");
+      }
+
+      return;
+    }
+
     const editButton = event.target.closest("[data-edit]");
+
     if (!editButton) return;
 
     const merchant = getMerchantById(editButton.dataset.edit);
@@ -398,6 +510,10 @@
     openModal(merchant);
   }
 
+  // ==================================
+  // PROFILE
+  // ==================================
+
   function initializeProfile() {
     const name = getUserName(manager) || session?.name || "Manager";
     const initial = name.charAt(0).toUpperCase();
@@ -408,10 +524,20 @@
     $("profileAvatar").textContent = initial;
   }
 
-  function initializeEvents() {
-    $("addMerchantButton").addEventListener("click", () => openModal());
+  // ==================================
+  // EVENTS
+  // ==================================
 
-    $("merchantsTableBody").addEventListener("click", handleTableActions);
+  function initializeEvents() {
+    $("addMerchantButton").addEventListener(
+      "click",
+      () => openModal()
+    );
+
+    $("merchantsTableBody").addEventListener(
+      "click",
+      handleTableActions
+    );
 
     $("merchantSearch").addEventListener("input", render);
     $("merchantStatusFilter").addEventListener("change", render);
@@ -431,11 +557,16 @@
     $("merchantForm").addEventListener("submit", saveMerchant);
 
     $("merchantModalOverlay").addEventListener("click", event => {
-      if (event.target === $("merchantModalOverlay")) closeModal();
+      if (event.target === $("merchantModalOverlay")) {
+        closeModal();
+      }
     });
 
     document.addEventListener("keydown", event => {
-      if (event.key === "Escape" && !$("merchantModalOverlay").hidden) {
+      if (
+        event.key === "Escape" &&
+        !$("merchantModalOverlay").hidden
+      ) {
         closeModal();
       }
     });
@@ -446,15 +577,28 @@
     });
   }
 
+  // ==================================
+  // INITIALIZE
+  // ==================================
+
   function init() {
     session = readJSON(SESSION_KEY, null);
 
-    if (!session || getRole() !== "manager") {
+    if (
+      !session ||
+      getRole() !== "manager"
+    ) {
       window.location.href = "../login.html";
       return;
     }
 
     const users = readJSON(USERS_KEY, []);
+
+    if (!Array.isArray(users)) {
+      notify("Unable to load users.");
+      return;
+    }
+
     manager = findManager(users);
 
     if (!manager) {
@@ -463,6 +607,7 @@
     }
 
     setupTeam(users);
+
     allMerchants = readJSON(MERCHANTS_KEY, []);
 
     if (!Array.isArray(allMerchants)) {
@@ -473,7 +618,10 @@
     populateAgentOptions();
     initializeEvents();
     render();
+
+    console.log("Manager Merchants loaded successfully.");
   }
 
   document.addEventListener("DOMContentLoaded", init);
+
 })();

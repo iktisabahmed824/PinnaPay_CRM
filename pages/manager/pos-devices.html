@@ -1,0 +1,214 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>POS Devices | PinnaPay CRM</title>
+
+  <link rel="stylesheet" href="../../css/global.css">
+  <link rel="stylesheet" href="../../css/dashboard.css">
+  <link rel="stylesheet" href="../../css/pos-devices.css">
+</head>
+<body>
+
+<div class="app-shell">
+
+  <aside class="sidebar">
+    <a class="brand-lockup sidebar-brand" href="dashboard.html">
+      <img src="../../assets/pinnapay-mark.png" alt="PinnaPay">
+      <div>
+        <strong>PinnaPay</strong>
+        <span>POS Sales CRM</span>
+      </div>
+    </a>
+
+    <div class="nav-caption">WORKSPACE</div>
+
+    <nav class="side-nav">
+      <a class="nav-link" href="dashboard.html"><span class="nav-icon">▦</span>Dashboard</a>
+      <a class="nav-link" href="leads.html"><span class="nav-icon">♙</span>Leads</a>
+      <a class="nav-link" href="merchants.html"><span class="nav-icon">▤</span>Merchants</a>
+      <a class="nav-link active" href="pos-devices.html"><span class="nav-icon">▣</span>POS Devices</a>
+      <a class="nav-link" href="applications.html"><span class="nav-icon">▧</span>Applications</a>
+
+      <div class="nav-divider"></div>
+      <div class="nav-caption">TEAM OPERATIONS</div>
+
+      <a class="nav-link" href="attendance.html"><span class="nav-icon">▦</span>Attendance</a>
+      <a class="nav-link" href="#" data-placeholder-module="Dialpad Reports"><span class="nav-icon">◉</span>Dialpad Reports</a>
+      <a class="nav-link" href="targets.html"><span class="nav-icon">◎</span>Targets &amp; Performance</a>
+      <a class="nav-link" href="announcements.html"><span class="nav-icon">♢</span>Announcements</a>
+      <a class="nav-link" href="chat.html"><span class="nav-icon">▱</span>Team Chat</a>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <div class="sidebar-avatar" id="sidebarAvatar">M</div>
+      <div>
+        <strong id="sidebarUserName">Manager Workspace</strong>
+        <span>Assigned team data</span>
+      </div>
+      <span class="more">···</span>
+    </div>
+  </aside>
+
+  <main class="main-area">
+
+    <header class="topbar">
+      <div class="breadcrumb">
+        <span>Workspace</span>
+        <b>/</b>
+        <strong>POS Devices</strong>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="top-profile">
+          <div class="profile-avatar" id="topProfileAvatar">M</div>
+          <div>
+            <strong id="topProfileName">Manager</strong>
+            <span>Manager</span>
+          </div>
+          <button id="logoutButton" title="Sign out">⌄</button>
+        </div>
+      </div>
+    </header>
+
+    <section class="devices-content">
+
+      <div class="page-heading">
+        <div>
+          <div class="eyebrow">DEVICE MANAGEMENT</div>
+          <h1>POS Devices</h1>
+          <p>View company devices and manage allocations for your team.</p>
+        </div>
+      </div>
+
+      <div class="device-stats">
+        <article class="device-stat-card">
+          <span>Total Devices</span>
+          <strong id="totalDevices">0</strong>
+          <small>Registered device models</small>
+        </article>
+
+        <article class="device-stat-card">
+          <span>Active Devices</span>
+          <strong id="activeDevices">0</strong>
+          <small>Available in catalogue</small>
+        </article>
+
+        <article class="device-stat-card">
+          <span>Team Allocations</span>
+          <strong id="teamAllocations">0</strong>
+          <small>Units allocated to your team</small>
+        </article>
+      </div>
+
+      <div class="device-toolbar">
+        <div class="device-search">
+          <span>⌕</span>
+          <input type="search" id="deviceSearch" placeholder="Search device name or type...">
+        </div>
+
+        <select id="deviceStatusFilter">
+          <option value="">All Statuses</option>
+          <option value="Active">Active</option>
+          <option value="Inactive">Inactive</option>
+        </select>
+
+        <button class="device-clear-btn" id="clearDeviceFilters">Clear Filters</button>
+      </div>
+
+      <div class="device-table-card">
+        <div class="device-table-heading">
+          <div>
+            <h2>Device Catalogue</h2>
+            <p id="deviceResultCount">0 devices</p>
+          </div>
+        </div>
+
+        <div class="device-table-wrap">
+          <table class="device-table">
+            <thead>
+              <tr>
+                <th>DEVICE</th>
+                <th>MODEL / TYPE</th>
+                <th>DESCRIPTION</th>
+                <th>TEAM ALLOCATIONS</th>
+                <th>STATUS</th>
+                <th>CREATED</th>
+                <th>ACTIONS</th>
+              </tr>
+            </thead>
+            <tbody id="devicesTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="device-empty-state" id="deviceEmptyState" hidden>
+          <h3>No devices found</h3>
+          <p>Try another search or status filter.</p>
+        </div>
+
+        <div class="device-table-footer" id="deviceFooterCount"></div>
+      </div>
+
+    </section>
+  </main>
+</div>
+
+<!-- TEAM ALLOCATION MODAL -->
+<div class="device-modal-overlay" id="allocationModalOverlay" hidden>
+  <div class="device-modal">
+
+    <div class="device-modal-header">
+      <h2 id="allocationModalTitle">Manage Team Allocation</h2>
+      <button type="button" class="device-modal-close" id="closeAllocationModal">&times;</button>
+    </div>
+
+    <div class="device-form">
+      <div class="device-form-grid">
+
+        <div class="device-form-field full">
+          <label>Device</label>
+          <input id="allocationDeviceName" readonly>
+        </div>
+
+        <div class="device-form-field full">
+          <label for="allocationMerchantSelect">Select Team Merchant</label>
+          <select id="allocationMerchantSelect">
+            <option value="">Select merchant</option>
+          </select>
+        </div>
+
+        <div class="device-form-field full">
+          <label for="allocationQuantity">Quantity</label>
+          <input type="number" id="allocationQuantity" min="1" step="1" value="1">
+        </div>
+
+        <div class="device-form-field full">
+          <button type="button" class="device-primary-btn" id="addAllocationButton">
+            Add Allocation
+          </button>
+        </div>
+
+        <div class="device-form-field full allocation-field">
+          <label>Your Team's Allocations</label>
+          <div id="deviceAllocationsList" class="device-allocations-list"></div>
+        </div>
+
+      </div>
+
+      <div class="device-form-footer">
+        <button type="button" class="device-cancel-btn" id="cancelAllocationModal">Close</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="device-toast" id="deviceToast"></div>
+
+<script src="../../js/navigation.js"></script>
+<script src="../../js/manager-pos-devices.js"></script>
+
+</body>
+</html>

@@ -87,7 +87,6 @@
         email && normalized(user.email) === email;
 
       return idMatch || emailMatch;
-
     }) || session.user || session;
   }
 
@@ -240,14 +239,16 @@
   function render() {
     const content = $("merchantDetailContent");
 
-    if (!content) return;
+    if (!content) {
+      console.error("merchantDetailContent element not found in HTML.");
+      return;
+    }
 
     if (!merchant) {
       showAccessMessage(
         "Merchant not found",
         "This merchant does not exist or is no longer available in your assigned team's records."
       );
-
       return;
     }
 
@@ -256,9 +257,7 @@
 
         <div>
           <div class="eyebrow">MERCHANT PROFILE</div>
-
           <h1>Merchant Details</h1>
-
           <p>Merchant ID: #${esc(merchant.id)}</p>
         </div>
 
@@ -402,13 +401,11 @@
       <div class="merchant-tab-panel" id="tab-applications">
 
         <section class="merchant-detail-card">
-
           <h2>Applications</h2>
 
           <p class="merchant-detail-empty">
             Merchant application records will appear here when the Applications module is connected.
           </p>
-
         </section>
 
       </div>
@@ -550,19 +547,12 @@
                   );
 
                   const defaultImages = {
-
                     "Clover Flex": "../../assets/Clover-Flex.png",
-
                     "Clover Duo Station": "../../assets/Clover-Duostation.png",
-
                     "Clover Solo Station": "../../assets/Clover-Solostation.png",
-
                     "Clover Mini": "../../assets/Clover-Mini.png",
-
                     "Clover Pocket": "../../assets/Clover-Flexpocket.png",
-
                     "Clover Kiosk": "../../assets/Clover-Kiosk(1).png"
-
                   };
 
                   const img = device.imageRemoved
@@ -704,9 +694,9 @@
 
       event.preventDefault();
 
-      // Re-check ownership before saving a note.
+      const merchants = readJSON(STORAGE_KEY, []);
 
-      const current = readJSON(STORAGE_KEY, []).find(
+      const current = merchants.find(
         item => String(item.id) === String(merchant.id)
       );
 
@@ -743,8 +733,6 @@
         message: "Merchant note added by Manager",
         at: now
       });
-
-      const merchants = readJSON(STORAGE_KEY, []);
 
       const updated = merchants.map(item =>
         String(item.id) === String(current.id)
@@ -860,9 +848,6 @@
     bindLogout();
   }
 
-  document.addEventListener(
-    "DOMContentLoaded",
-    init
-  );
+  document.addEventListener("DOMContentLoaded", init);
 
 })();
